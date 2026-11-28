@@ -30,6 +30,17 @@ async function isTrainer(db, uid) {
   return !!r.rows[0]?.is_trainer;
 }
 
+/** The active relationship of a trainer and client, or null (shared by every trainer check). */
+async function activeRelationship(db, trainerId, clientId) {
+  const cid = idOf(clientId);
+  if (!cid) return null;
+  const r = await db.query(
+    `SELECT * FROM trainer_client_relationships WHERE trainer_user_id = $1 AND client_user_id = $2 AND status = 'active'`,
+    [trainerId, cid]
+  );
+  return r.rows[0] || null;
+}
+
 /**
  * The decision. Returns { relationship } when allowed; otherwise throws:
  *   403 the caller is not a trainer, or the category is switched off;
@@ -41,11 +52,7 @@ async function checkTrainerAccess(db, trainerId, clientId, category) {
   if (!(await isTrainer(db, trainerId))) throw httpError(403, 'Trainer access required');
   const cid = idOf(clientId);
   if (!cid) throw httpError(404, 'No active client relationship');
-  const r = await db.query(
-    `SELECT * FROM trainer_client_relationships WHERE trainer_user_id = $1 AND client_user_id = $2 AND status = 'active'`,
-    [trainerId, cid]
-  );
-  const rel = r.rows[0];
+  const rel = await activeRelationship(db, trainerId, cid);
   if (!rel) throw httpError(404, 'No active client relationship');
   if (!rel.categories_enabled.includes(category)) {
     throw httpError(403, `${CATEGORY_LABEL[category]} is not shared with you for this client`);
@@ -89,5 +96,5 @@ async function notify(db, userId, type, title, body = null, data = null) {
 }
 
 module.exports = {
-  CATEGORIES, CATEGORY_LABEL, categoriesArg, sameSet, isTrainer, checkTrainerAccess, requireTrainerAccess, logAccess, notify, httpError, idOf,
+  CATEGORIES, CATEGORY_LABEL, categoriesArg, sameSet, isTrainer, activeRelationship, checkTrainerAccess, requireTrainerAccess, logAccess, notify, httpError, idOf,
 };

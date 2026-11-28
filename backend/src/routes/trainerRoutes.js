@@ -11,6 +11,8 @@ const tc = require('../controllers/trainerController');
 const td = require('../controllers/trainerDataController');
 const nc = require('../controllers/notificationController');
 const tcc = require('../controllers/trainerContentController');
+const mp = require('../controllers/mealPlanController');
+const msg = require('../controllers/messageController');
 const { requireTrainerAccess } = require('../utils/trainerAccess');
 
 // Public invite endpoints: a tighter limit per IP, as for the calendar feed.
@@ -45,6 +47,15 @@ trainer.put('/clients/:clientId/categories', tc.setCategories);
 trainer.get('/retained', tc.trainerRetained);
 trainer.get('/retained/:id/export', tc.trainerRetainedExport);
 trainer.put('/content/:kind/:id/demo', tcc.setDemo);                   // Phase 1C-2 (own content only)
+// Phase 1C-2: the trainer's meal plans (own content; publishing checks each relationship)
+trainer.get('/meal-plans', mp.listPlans);
+trainer.post('/meal-plans', mp.createPlan);
+trainer.get('/meal-plans/:id', mp.getPlan);
+trainer.put('/meal-plans/:id', mp.updatePlan);
+trainer.delete('/meal-plans/:id', mp.deletePlan);
+trainer.post('/meal-plans/:id/publish', mp.publishPlan);
+trainer.post('/meal-plans/:id/unpublish', mp.unpublishPlan);
+trainer.put('/meal-plans/:id/demo', mp.setPlanDemo);
 
 // Client data: every route here goes through requireTrainerAccess(category).
 // tests/trainerRoutes.test.js fails if one does not.
@@ -79,5 +90,20 @@ demo.get('/programs', tcc.listDemo('programs'));
 demo.get('/programs/:id', tcc.getDemoProgram);
 demo.get('/routines', tcc.listDemo('routines'));
 demo.get('/routines/:id', tcc.getDemoRoutine);
+demo.get('/meal-plans', mp.listDemoPlans);
+demo.get('/meal-plans/:id', mp.getDemoPlan);
 
-module.exports = { invites, myTrainers, trainer, clientData, notifications, demo };
+// Phase 1C-2: meal plans published to me, and messaging
+const mealPlans = express.Router();
+mealPlans.use(authenticate);
+mealPlans.get('/', mp.listMyPlans);
+mealPlans.get('/:id', mp.getMyPlan);
+
+const messages = express.Router();
+messages.use(authenticate);
+messages.get('/threads', msg.listThreads);
+messages.get('/threads/:threadId', msg.getThread);
+messages.put('/threads/:threadId/read', msg.markThreadRead);
+messages.post('/with/:userId', msg.sendMessage);
+
+module.exports = { invites, myTrainers, trainer, clientData, notifications, demo, mealPlans, messages };

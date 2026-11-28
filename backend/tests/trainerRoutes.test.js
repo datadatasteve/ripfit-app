@@ -29,7 +29,7 @@ describe('trainer routes', () => {
   });
 
   test('no other router exposes trainer access to client data', () => {
-    for (const name of ['invites', 'myTrainers', 'notifications']) {
+    for (const name of ['invites', 'myTrainers', 'notifications', 'demo', 'mealPlans', 'messages']) {
       for (const l of layersOf(routes[name])) expect(l.route.path).not.toMatch(/clientId/);
     }
   });

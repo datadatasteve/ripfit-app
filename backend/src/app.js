@@ -105,6 +105,8 @@ app.use('/api/v1/my-trainers', trainerRoutes.myTrainers);   // Phase 1C-1
 app.use('/api/v1/trainer', trainerRoutes.trainer);          // Phase 1C-1
 app.use('/api/v1/notifications', trainerRoutes.notifications); // Phase 1C-1
 app.use('/api/v1/demo', trainerRoutes.demo);                // Phase 1C-2
+app.use('/api/v1/meal-plans', trainerRoutes.mealPlans);     // Phase 1C-2
+app.use('/api/v1/messages', trainerRoutes.messages);        // Phase 1C-2
 
 // Health check endpoint
 app.get('/health', (req, res) => {
