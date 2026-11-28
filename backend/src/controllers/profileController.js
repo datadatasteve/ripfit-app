@@ -18,7 +18,8 @@ async function getProfile(req, res) {
          reorder_mode, previous_notes_scope, tempo_visual_enabled, tempo_audio_enabled,
          timezone, workout_age_limit_hours, pause_note_minutes,
          log_set_button_position, tempo_countdown_beeps,
-         tempo_click_track_enabled, tempo_track_with_timers
+         tempo_click_track_enabled, tempo_track_with_timers,
+         exercise_video_visible, exercise_video_demo
        FROM users WHERE id = $1`,
       [req.user.userId]
     );
@@ -319,6 +320,9 @@ const PREFERENCE_RULES = {
   tempo_countdown_beeps:   v => Number.isInteger(v) && v >= 0 && v <= 5,
   tempo_click_track_enabled: v => typeof v === 'boolean',
   tempo_track_with_timers:   v => typeof v === 'boolean',
+  // Phase 2-1: the in-workout video button (shown or hidden) and which demo.
+  exercise_video_visible:    v => typeof v === 'boolean',
+  exercise_video_demo:       v => ['male', 'female'].includes(v),
 };
 
 async function updatePreferences(req, res) {
@@ -350,7 +354,7 @@ async function updatePreferences(req, res) {
       `UPDATE users SET ${sets.join(', ')} WHERE id = $${values.length}
        RETURNING reorder_mode, previous_notes_scope, tempo_visual_enabled, tempo_audio_enabled, timezone,
                  workout_age_limit_hours, pause_note_minutes, log_set_button_position, tempo_countdown_beeps,
-                 tempo_click_track_enabled, tempo_track_with_timers`,
+                 tempo_click_track_enabled, tempo_track_with_timers, exercise_video_visible, exercise_video_demo`,
       values
     );
     res.json(result.rows[0]);

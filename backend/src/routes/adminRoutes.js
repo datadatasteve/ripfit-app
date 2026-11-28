@@ -59,6 +59,11 @@ router.get('/label-submissions/:id',          nx.adminGetSubmission);
 router.post('/label-submissions/:id/approve', nx.adminApprove);
 router.post('/label-submissions/:id/reject',  nx.adminReject);
 
+// Exercise coverage tables (Phase 2-1; admin check inside each handler)
+const cov = require('../controllers/exerciseCoverageController');
+router.get('/coverage/exercises',        cov.listCoverage);
+router.patch('/coverage/exercises/:id',  cov.updateCoverage);
+
 // Trainer flag (Phase 1C-1; admin check inside the handler)
 router.put('/users/:id/trainer', require('../controllers/trainerController').adminSetTrainer);
 
