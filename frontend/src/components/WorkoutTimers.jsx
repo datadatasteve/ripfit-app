@@ -1,6 +1,35 @@
 import { useState, useEffect, useRef } from 'react';
 import { playBeep, isTimerAudioEnabled, setTimerAudioEnabled, onTimerAudioChange, primeAudio } from './audioCues';
 import './WorkoutTimers.css';
+import ExerciseVideo from './ExerciseVideo';
+
+// Phase 2-1: the video button's state (shown or hidden) and the male / female
+// demo choice are remembered per user (users.exercise_video_visible /
+// exercise_video_demo, PUT /users/me/preferences). Default: hidden.
+let videoPrefsCache = null;            // { visible, demo } once loaded
+let videoPrefsPromise = null;
+function loadVideoPrefs() {
+  if (videoPrefsCache) return Promise.resolve(videoPrefsCache);
+  if (!videoPrefsPromise) {
+    const tok = localStorage.getItem('ripfit_token');
+    videoPrefsPromise = fetch(`${API_BASE}/users/me`, { headers: { Authorization: `Bearer ${tok}` } })
+      .then(r => (r.ok ? r.json() : {}))
+      .then(d => (videoPrefsCache = { visible: d.exercise_video_visible === true, demo: d.exercise_video_demo === 'female' ? 'female' : 'male' }))
+      .catch(() => (videoPrefsCache = { visible: false, demo: 'male' }))
+      .finally(() => { videoPrefsPromise = null; });
+  }
+  return videoPrefsPromise;
+}
+function saveVideoPref(patch) {
+  videoPrefsCache = { ...(videoPrefsCache || { visible: false, demo: 'male' }), ...patch };
+  const body = {};
+  if ('visible' in patch) body.exercise_video_visible = patch.visible;
+  if ('demo' in patch) body.exercise_video_demo = patch.demo;
+  const tok = localStorage.getItem('ripfit_token');
+  fetch(`${API_BASE}/users/me/preferences`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` }, body: JSON.stringify(body),
+  }).catch(() => {});
+}
 
 const DEFAULT_COOLDOWN = 60;
 
@@ -735,24 +764,25 @@ export function InlineTimer({ exerciseName, blockMode = false, setsBefore = 0, o
 }
 
 /** Inline demo video player — male/female toggle when both URLs exist. */
-function VideoPanel({ exercise, onClose }) {
+function VideoPanel({ exercise, demo, onDemoChange, onClose }) {
   const male = exercise.video_url_male;
   const female = exercise.video_url_female;
-  const [which, setWhich] = useState(male ? 'male' : 'female');
+  // The remembered choice when both demos exist; otherwise whichever exists.
+  const which = male && female ? demo : (male ? 'male' : 'female');
   const src = which === 'male' ? male : female;
 
   return (
-    <div className="wt-video">
+    <div className="wt-video" data-testid="wt-video">
       <div className="wt-video-bar">
         {male && female && (
-          <div className="wt-video-toggle">
-            <button className={which === 'male' ? 'active' : ''} onClick={() => setWhich('male')}>Male</button>
-            <button className={which === 'female' ? 'active' : ''} onClick={() => setWhich('female')}>Female</button>
+          <div className="wt-video-toggle" role="group" aria-label="Demo">
+            <button className={which === 'male' ? 'active' : ''} onClick={() => onDemoChange('male')}>Male</button>
+            <button className={which === 'female' ? 'active' : ''} onClick={() => onDemoChange('female')}>Female</button>
           </div>
         )}
         <button className="wt-btn wt-btn-sm" onClick={onClose}>Hide</button>
       </div>
-      <video className="wt-video-player" src={src} controls playsInline preload="metadata" />
+      <ExerciseVideo className="wt-video-player" src={src} title={`${exercise.exercise_name || exercise.name || 'Exercise'} demo`} />
     </div>
   );
 }
@@ -766,10 +796,18 @@ function VideoPanel({ exercise, onClose }) {
  * exercise changes and is never written back to routine_exercises.
  */
 export default function WorkoutTimerBar({ exercise, cooldownOverride, onCooldownOverrideChange, timerOpen, onToggleTimer }) {
-  const [showVideo, setShowVideo] = useState(false);
+  // Remembered per user (Phase 2-1), so it no longer resets on each exercise.
+  const [showVideo, setShowVideo] = useState(videoPrefsCache?.visible ?? false);
+  const [demo, setDemo] = useState(videoPrefsCache?.demo ?? 'male');
   const [editingCooldown, setEditingCooldown] = useState(false);
 
-  useEffect(() => { setShowVideo(false); }, [exercise?.id]);
+  useEffect(() => {
+    let live = true;
+    loadVideoPrefs().then(p => { if (live) { setShowVideo(p.visible); setDemo(p.demo); } });
+    return () => { live = false; };
+  }, []);
+  const toggleVideo = () => { const next = !showVideo; setShowVideo(next); saveVideoPref({ visible: next }); };
+  const chooseDemo = d => { setDemo(d); saveVideoPref({ demo: d }); };
 
   const effectiveCooldown = cooldownOverride ?? baseCooldownFor(exercise);
   const hasVideo = !!(exercise?.video_url_male || exercise?.video_url_female);
@@ -807,14 +845,14 @@ export default function WorkoutTimerBar({ exercise, cooldownOverride, onCooldown
         )}
 
         {hasVideo && (
-          <button className="wt-bar-btn" onClick={() => setShowVideo(v => !v)}>
+          <button className={`wt-bar-btn ${showVideo ? 'active' : ''}`} onClick={toggleVideo} aria-expanded={showVideo} data-testid="wt-video-btn">
             {showVideo ? '▼ Video' : '▶ Video'}
           </button>
         )}
       </div>
 
       {showVideo && hasVideo && (
-        <VideoPanel exercise={exercise} onClose={() => setShowVideo(false)} />
+        <VideoPanel exercise={exercise} demo={demo} onDemoChange={chooseDemo} onClose={() => { setShowVideo(false); saveVideoPref({ visible: false }); }} />
       )}
 
     </div>

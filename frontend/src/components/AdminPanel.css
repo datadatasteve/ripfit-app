@@ -596,3 +596,13 @@
   font-weight: var(--font-weight-semibold);
   white-space: nowrap;
 }
+
+/* ── Coverage tables (Phase 2-1) ───────────────────────────────────────── */
+.cov-toolbar { flex-wrap: wrap; gap: var(--space-sm, 8px); }
+.cov-search { flex: 1 1 180px; display: flex; }
+.cov-sub { color: var(--text-secondary); font-size: 0.8rem; font-weight: normal; }
+.cov-edit { display: flex; flex-direction: column; gap: var(--space-sm, 8px); }
+.cov-edit label { display: flex; flex-direction: column; gap: 4px; font-size: 0.85rem; color: var(--text-secondary); }
+.cov-edit input[type="url"] { padding: 8px; border: 1px solid var(--border-color); border-radius: var(--radius-sm, 6px); background: var(--bg-primary); color: var(--text-primary); font-size: 1rem; }
+.cov-hint { margin: 0; font-size: 0.8rem; color: var(--text-secondary); }
+.cov-pager { display: flex; align-items: center; justify-content: center; gap: var(--space-md, 12px); margin-top: var(--space-sm, 8px); font-size: 0.85rem; }

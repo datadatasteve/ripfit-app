@@ -89,6 +89,7 @@
   border-radius: var(--radius-md);
   background: #000;   /* letterbox stays black in both themes */
 }
+.wt-video-player video { max-height: 320px; }
 
 /* ── Timer modal ─────────────────────────────────────────────────────────── */
 .wt-overlay {

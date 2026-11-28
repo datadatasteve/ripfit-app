@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import RoutineBuilder from './RoutineBuilder';
 import MuscleDiagram from './MuscleDiagram';
+import ExerciseVideo from './ExerciseVideo';
 import './ExerciseBrowser.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
@@ -24,6 +25,7 @@ export default function ExerciseBrowser({ activeWorkout, setActiveWorkout }) {
 
   const [selectedExercise, setSelectedExercise] = useState(null);
   const [detailLoading, setDetailLoading] = useState(false);
+  const [videoDemo, setVideoDemo] = useState('male');   // Phase 2-1: male / female demo on the detail page
 
   const [showAddToWorkout, setShowAddToWorkout] = useState(false);
   const [addForm, setAddForm] = useState({ sets: '', reps: '', weight: '' });
@@ -174,6 +176,16 @@ export default function ExerciseBrowser({ activeWorkout, setActiveWorkout }) {
     try {
       const res = await fetch(`${API_BASE}/workouts/exercises/${id}`, { headers: authHeaders });
       const data = await res.json();
+      // Phase 2-1: aliases (global ones and the user's own) for the detail page.
+      try {
+        const ar = await fetch(`${API_BASE}/workouts/exercises/${id}/aliases`, { headers: authHeaders });
+        if (ar.ok) {
+          const a = await ar.json();
+          data.aliases = [...(a.global || []), ...(a.mine || [])].map(x => x.alias);
+          data.default_name = a.default_name || null;
+        }
+      } catch { /* aliases are optional */ }
+      setVideoDemo(data.video_url_male ? 'male' : 'female');
       setSelectedExercise(data);
     } catch (err) {
       console.error('Detail fetch failed:', err);
@@ -484,9 +496,17 @@ export default function ExerciseBrowser({ activeWorkout, setActiveWorkout }) {
               <div className="browser-sheet-handle" />
             </div>
             <div className="detail-card-head">
+              <button className="detail-back-btn" onClick={closeDetail} aria-label="Back to exercises">‹ Back</button>
               <h2 className="detail-title">{selectedExercise.name}</h2>
               <button data-tooltip="Close" className="browser-sheet-close" onClick={closeDetail} aria-label="Close">×</button>
             </div>
+
+            {(selectedExercise.default_name || selectedExercise.aliases?.length > 0) && (
+              <p className="detail-aliases" data-testid="detail-aliases">
+                {selectedExercise.default_name && <>Your name: <strong>{selectedExercise.default_name}</strong>{selectedExercise.aliases?.length ? ' · ' : ''}</>}
+                {selectedExercise.aliases?.length > 0 && <>Also known as: {selectedExercise.aliases.join(', ')}</>}
+              </p>
+            )}
 
             <div className="detail-tags">
               <span className="detail-tag">{selectedExercise.category}</span>
@@ -688,14 +708,18 @@ export default function ExerciseBrowser({ activeWorkout, setActiveWorkout }) {
             </div>
 
             {(selectedExercise.video_url_male || selectedExercise.video_url_female) && (
-              <div className="detail-section">
+              <div className="detail-section" data-testid="detail-video">
                 <h4>Demonstration</h4>
-                <video
+                {selectedExercise.video_url_male && selectedExercise.video_url_female && (
+                  <div className="exercise-video-switch" role="group" aria-label="Demo">
+                    <button className={videoDemo === 'male' ? 'active' : ''} onClick={() => setVideoDemo('male')}>Male</button>
+                    <button className={videoDemo === 'female' ? 'active' : ''} onClick={() => setVideoDemo('female')}>Female</button>
+                  </div>
+                )}
+                <ExerciseVideo
                   className="detail-video"
-                  src={selectedExercise.video_url_male || selectedExercise.video_url_female}
-                  controls
-                  playsInline
-                  preload="metadata"
+                  title={`${selectedExercise.name} demo`}
+                  src={(videoDemo === 'female' ? selectedExercise.video_url_female : selectedExercise.video_url_male) || selectedExercise.video_url_male || selectedExercise.video_url_female}
                 />
               </div>
             )}

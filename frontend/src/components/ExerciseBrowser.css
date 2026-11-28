@@ -532,20 +532,23 @@
     cursor: grab;
   }
 
+  /* Phase 2-1: on a phone the exercise detail is a full page, not a bottom
+     sheet (it keeps the slide-up and the swipe-down gesture). */
   .browser-detail {
     position: fixed;
     left: 0;
     right: 0;
     bottom: 0;
+    top: 0;
     z-index: var(--z-modal);
-    max-height: 85vh;
+    height: 100vh;
+    height: 100dvh;
+    max-height: none;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     padding: 0 var(--space-md) calc(var(--space-lg) + env(safe-area-inset-bottom, 0px));
     background-color: var(--bg-elevated);
-    border-top: 1px solid var(--border-color);
-    border-radius: var(--radius-xl) var(--radius-xl) 0 0;
-    box-shadow: var(--shadow-xl);
+    border-radius: 0;
     transform: translateY(100%);
     transition: transform var(--transition-base);
   }
@@ -591,4 +594,29 @@
   .add-to-routine-btn {
     min-height: 48px;
   }
+}
+
+/* ---- Phase 2-1: full-page exercise detail on a phone ---- */
+.detail-back-btn { display: none; }
+.detail-aliases { margin: 0 0 var(--space-sm, 8px); color: var(--text-secondary); font-size: 0.9rem; }
+@media (max-width: 768px) {
+  .detail-back-btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 var(--space-sm, 8px) 0 0;
+    background: none;
+    border: none;
+    color: var(--color-primary, #2563eb);
+    font-size: 1rem;
+    cursor: pointer;
+    flex: 0 0 auto;
+  }
+  .detail-card-head {
+    position: sticky;
+    top: 28px;
+    z-index: 1;
+    background-color: var(--bg-elevated);
+  }
+  .browser-detail .detail-title { flex: 1 1 auto; font-size: 1.25rem; }
 }

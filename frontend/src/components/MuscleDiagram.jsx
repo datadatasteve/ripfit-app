@@ -1,16 +1,12 @@
 import Model from 'react-body-highlighter';
 import './MuscleDiagram.css';
+import { toSlugs, MUSCLE_LABELS } from '../muscles';
 
-// Slugs react-body-highlighter recognises. Anything else in the DB is dropped
-// rather than passed through, since an unknown slug renders nothing anyway.
-const VALID_MUSCLES = new Set([
-  'trapezius', 'upper-back', 'lower-back', 'chest', 'biceps', 'triceps', 'forearm',
-  'back-deltoids', 'front-deltoids', 'abs', 'obliques', 'adductor', 'abductors',
-  'hamstring', 'quadriceps', 'calves', 'gluteal', 'head', 'neck', 'knees',
-  'left-soleus', 'right-soleus',
-]);
-
-const clean = (list) => (Array.isArray(list) ? list : []).filter(m => VALID_MUSCLES.has(m));
+// Phase 2-1: one canonical muscle list (src/muscles.js) = the diagram's slugs.
+// Older rows may hold the base dataset's names (lats, glutes, shoulders …);
+// toSlugs maps them instead of dropping them, which is why muscles were
+// missing from the diagram before.
+const clean = (list) => toSlugs(list);
 
 /**
  * Front and back body views with the exercise's muscles highlighted.
@@ -21,7 +17,8 @@ const clean = (list) => (Array.isArray(list) ? list : []).filter(m => VALID_MUSC
  */
 export default function MuscleDiagram({ primary, secondary, exerciseName = 'Exercise' }) {
   const primaryMuscles = clean(primary);
-  const secondaryMuscles = clean(secondary);
+  // A muscle in both lists is shown as primary.
+  const secondaryMuscles = clean(secondary).filter(m => !primaryMuscles.includes(m));
 
   const data = [];
   if (secondaryMuscles.length) data.push({ name: exerciseName, muscles: secondaryMuscles, frequency: 1 });
@@ -55,10 +52,10 @@ export default function MuscleDiagram({ primary, secondary, exerciseName = 'Exer
       {hasData ? (
         <div className="muscle-diagram-legend">
           {primaryMuscles.length > 0 && (
-            <span className="muscle-diagram-key"><i className="swatch primary" /> Primary</span>
+            <span className="muscle-diagram-key" data-testid="diagram-primary"><i className="swatch primary" /> Primary: {primaryMuscles.map(m => MUSCLE_LABELS[m] || m).join(', ')}</span>
           )}
           {secondaryMuscles.length > 0 && (
-            <span className="muscle-diagram-key"><i className="swatch secondary" /> Secondary</span>
+            <span className="muscle-diagram-key" data-testid="diagram-secondary"><i className="swatch secondary" /> Secondary: {secondaryMuscles.map(m => MUSCLE_LABELS[m] || m).join(', ')}</span>
           )}
         </div>
       ) : (

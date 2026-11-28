@@ -4,6 +4,7 @@ import StatsCenter from './StatsCenter';
 import WorkoutHistory from './WorkoutHistory';
 import './AdminPanel.css';
 import { usePersistentState } from '../hooks/usePersistentState';
+import { CANONICAL_MUSCLES, MUSCLE_LABELS } from '../muscles';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 
@@ -29,7 +30,7 @@ function fmtRelative(d) {
 }
 
 // ── Admin tab bar ─────────────────────────────────────────────────────────
-const ADMIN_TABS = ['Users', 'Exercises', 'Bug Reports', 'Error Logs'];
+const ADMIN_TABS = ['Users', 'Exercises', 'Coverage', 'Bug Reports', 'Error Logs'];
 
 // ── Status badge ──────────────────────────────────────────────────────────
 function StatusBadge({ status }) {
@@ -550,12 +551,8 @@ const EQUIPMENT_VALUES = [
   'yoga-block', 'yoga-strap', 'none',
 ];
 
-// react-body-highlighter slugs — the only values the muscle diagram renders.
-const MUSCLE_SLUGS = [
-  'trapezius', 'upper-back', 'lower-back', 'chest', 'biceps', 'triceps',
-  'forearm', 'back-deltoids', 'front-deltoids', 'abs', 'obliques', 'adductor',
-  'hamstring', 'quadriceps', 'abductors', 'calves', 'gluteal', 'head', 'neck',
-];
+// The canonical muscle list (Phase 2-1, src/muscles.js) = the diagram's slugs.
+const MUSCLE_SLUGS = CANONICAL_MUSCLES;
 
 const FORCE_VALUES = ['push', 'pull', 'static'];
 const LEVEL_VALUES = ['beginner', 'intermediate', 'expert'];
@@ -1063,6 +1060,155 @@ function ExerciseManagerTab() {
 // ═══════════════════════════════════════════════════════════════════════════
 // MAIN ADMIN PANEL
 // ═══════════════════════════════════════════════════════════════════════════
+
+// ── Coverage (Phase 2-1) ────────────────────────────────────────────────────
+// Two filterable tables: exercises with / without video, and with / without
+// muscle mapping. Each row edits inline; the server checks video links.
+function CoverageRow({ ex, kind, onSaved }) {
+  const [open, setOpen] = useState(false);
+  const [male, setMale] = useState(ex.video_url_male || '');
+  const [female, setFemale] = useState(ex.video_url_female || '');
+  const [prim, setPrim] = useState(ex.muscles_primary || []);
+  const [sec, setSec] = useState(ex.muscles_secondary || []);
+  const [msg, setMsg] = useState('');
+  const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  async function save() {
+    setSaving(true); setErr(''); setMsg('');
+    const body = kind === 'video'
+      ? { video_url_male: male.trim() || null, video_url_female: female.trim() || null }
+      : { muscles_primary: prim, muscles_secondary: sec.filter(m => !prim.includes(m)) };
+    try {
+      const res = await fetch(`${API_BASE}/admin/coverage/exercises/${ex.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` }, body: JSON.stringify(body),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Save failed');
+      setMsg('Saved'); setOpen(false); onSaved(data.exercise);
+    } catch (e) { setErr(e.message); }
+    setSaving(false);
+  }
+
+  const status = kind === 'video' ? ex.has_video : ex.has_muscles;
+  return (
+    <>
+      <tr className="cov-row" data-testid={`cov-row-${ex.id}`}>
+        <td><strong>{ex.name}</strong><div className="cov-sub">{ex.category}{ex.subcategory ? ` › ${ex.subcategory}` : ''} · {ex.equipment_type || '—'}</div></td>
+        <td>
+          <span className={`admin-badge ${status ? '' : 'admin-badge-red'}`}>{status ? 'Yes' : 'No'}</span>
+        </td>
+        <td className="exm-muscle-cell">
+          {kind === 'video'
+            ? [ex.video_url_male && 'Male', ex.video_url_female && 'Female'].filter(Boolean).join(' + ') || '—'
+            : <>{(ex.muscles_primary || []).map(m => MUSCLE_LABELS[m] || m).join(', ') || '—'}{ex.muscles_secondary?.length ? <span className="cov-sub"> · {ex.muscles_secondary.map(m => MUSCLE_LABELS[m] || m).join(', ')}</span> : null}</>}
+        </td>
+        <td>
+          <button className="admin-action-btn" onClick={() => { setOpen(o => !o); setErr(''); setMsg(''); }}>{open ? 'Close' : 'Edit'}</button>
+          {msg && <span className="exm-action-msg"> {msg}</span>}
+        </td>
+      </tr>
+      {open && (
+        <tr className="cov-edit-row">
+          <td colSpan={4}>
+            {kind === 'video' ? (
+              <div className="cov-edit">
+                <label>Male demo link<input type="url" inputMode="url" placeholder="https://youtu.be/… or https://…/video.mp4" value={male} onChange={e => setMale(e.target.value)} /></label>
+                <label>Female demo link<input type="url" inputMode="url" placeholder="https://…" value={female} onChange={e => setFemale(e.target.value)} /></label>
+                <p className="cov-hint">Paste a YouTube or Vimeo link, or a direct video file (.mp4, .webm, .mov). Leave empty to remove.</p>
+              </div>
+            ) : (
+              <div className="cov-edit">
+                <MuscleSelect label="Primary muscles" selected={prim} onChange={setPrim} />
+                <MuscleSelect label="Secondary muscles" selected={sec} onChange={setSec} />
+              </div>
+            )}
+            {err && <p className="exm-error" role="alert">{err}</p>}
+            <div className="exm-form-actions">
+              <button className="admin-action-btn" onClick={save} disabled={saving}>{saving ? 'Saving…' : 'Save'}</button>
+              <button className="admin-action-btn" onClick={() => setOpen(false)}>Cancel</button>
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function CoverageTable({ kind }) {
+  const [has, setHas] = useState('without');
+  const [q, setQ] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [data, setData] = useState(null);
+  const [error, setError] = useState('');
+  const PAGE = 25;
+
+  useEffect(() => {
+    let live = true;
+    const qs = new URLSearchParams({ coverage: kind, has, page: String(page), page_size: String(PAGE) });
+    if (search) qs.set('q', search);
+    setError('');
+    fetch(`${API_BASE}/admin/coverage/exercises?${qs}`, { headers: { Authorization: `Bearer ${token()}` } })
+      .then(async r => { const d = await r.json(); if (!r.ok) throw new Error(d.error || 'Failed to load'); return d; })
+      .then(d => { if (live) setData(d); })
+      .catch(e => { if (live) setError(e.message); });
+    return () => { live = false; };
+  }, [kind, has, page, search]);
+
+  const onSaved = (updated) => setData(d => ({ ...d, exercises: d.exercises.map(e => (e.id === updated.id ? { ...e, ...updated } : e)) }));
+  const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
+  const label = kind === 'video' ? 'video' : 'muscle mapping';
+
+  return (
+    <div className="cov-table" data-testid={`cov-${kind}`}>
+      <h3 className="exm-section-title">Exercises {kind === 'video' ? 'with and without video' : 'with and without muscle mapping'}</h3>
+      <div className="exm-toolbar cov-toolbar">
+        {[['without', `Without ${label}`], ['with', `With ${label}`], ['all', 'All']].map(([v, l]) => (
+          <button key={v} className={`admin-filter-btn ${has === v ? 'active' : ''}`} onClick={() => { setHas(v); setPage(1); }}>
+            {l}{data?.counts ? ` (${data.counts[v]})` : ''}
+          </button>
+        ))}
+        <form onSubmit={e => { e.preventDefault(); setSearch(q.trim()); setPage(1); }} className="cov-search">
+          <input className="exm-search" type="search" placeholder="Search name" value={q} onChange={e => setQ(e.target.value)} aria-label={`Search ${label} table`} />
+        </form>
+      </div>
+      {error && <p className="exm-error">{error}</p>}
+      {!data ? <p className="admin-loading">Loading…</p> : (
+        <div className="admin-table-wrapper">
+          <table className="admin-table">
+            <thead><tr><th>Exercise</th><th>{kind === 'video' ? 'Video' : 'Mapped'}</th><th>{kind === 'video' ? 'Demos' : 'Primary · secondary'}</th><th></th></tr></thead>
+            <tbody>
+              {data.exercises.length === 0 && <tr><td colSpan={4} className="exm-empty-cell">Nothing here.</td></tr>}
+              {data.exercises.map(ex => <CoverageRow key={ex.id} ex={ex} kind={kind} onSaved={onSaved} />)}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {data && pages > 1 && (
+        <div className="cov-pager">
+          <button className="admin-action-btn" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>‹ Prev</button>
+          <span>Page {page} of {pages} · {data.total} exercises</span>
+          <button className="admin-action-btn" disabled={page >= pages} onClick={() => setPage(p => p + 1)}>Next ›</button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CoverageTab() {
+  const [kind, setKind] = usePersistentState('admin:coverage', 'video', v => v === 'video' || v === 'muscles');
+  return (
+    <div className="exm-tab">
+      <div className="admin-sub-tabs">
+        <button className={`admin-sub-tab ${kind === 'video' ? 'active' : ''}`} onClick={() => setKind('video')}>Video</button>
+        <button className={`admin-sub-tab ${kind === 'muscles' ? 'active' : ''}`} onClick={() => setKind('muscles')}>Muscles</button>
+      </div>
+      <CoverageTable key={kind} kind={kind} />
+    </div>
+  );
+}
+
 export default function AdminPanel({ onBack }) {
   const [tab, setTab] = usePersistentState('admin:tab', 'Users', v => typeof v === 'string');
 
@@ -1088,6 +1234,7 @@ export default function AdminPanel({ onBack }) {
       <div className="admin-content">
         {tab === 'Users' && <UsersTab />}
         {tab === 'Exercises' && <ExerciseManagerTab />}
+        {tab === 'Coverage' && <CoverageTab />}
         {tab === 'Bug Reports' && <BugReportsTab />}
         {tab === 'Error Logs' && <ErrorLogsTab />}
       </div>
