@@ -5,6 +5,7 @@ const { pool } = require('../config/database');
 const { recordSessionEvent } = require('../utils/workoutStatus');
 const V = require('../utils/validate');
 const { loadCircuits, copyRoutineCircuits } = require('./circuitController');
+const { assignmentBlock } = require('../utils/assignments');
 
 // ============================================================================
 // ROUTINE MANAGEMENT
@@ -444,6 +445,12 @@ const startWorkoutFromRoutine = async (req, res) => {
     }
 
     const routine = routineCheck.rows[0];
+    // Phase 1C-2: an ended revocable assignment can't be started again.
+    const blocked = await assignmentBlock(client, { routineId: routine.id, userId: user_id });
+    if (blocked) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: blocked, code: 'ASSIGNMENT_ENDED' });
+    }
 
     // Get routine template exercises
     const templateResult = await client.query(

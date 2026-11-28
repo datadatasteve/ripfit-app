@@ -5,6 +5,7 @@ const V = require('../utils/validate');
 const { cleanExerciseName, findOrCreateExerciseByName } = require('../utils/customExercise');
 const { insertRoutineExercise } = require('./routineController');
 const { copyRoutineCircuits } = require('./circuitController');
+const { assignmentBlock } = require('../utils/assignments');
 const { WORKOUT_DAY_SQL, loadSchedule, todayIn, effectiveDayType, addDays, dbDate } = require('../utils/programSchedule');
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -424,6 +425,9 @@ const activateProgram = async (req, res) => {
   const { id } = req.params;
   const { start_date } = req.body;
   try {
+    // Phase 1C-2: an ended revocable assignment can't be activated again.
+    const blocked = await assignmentBlock(pool, { programId: Number(id) || null, userId: uid });
+    if (blocked) return res.status(409).json({ error: blocked, code: 'ASSIGNMENT_ENDED' });
     const result = await pool.query(
       `UPDATE programs SET status = 'active', start_date = COALESCE($1, start_date), updated_at = NOW()
        WHERE id = $2 AND user_id = $3 RETURNING *`,
@@ -465,6 +469,12 @@ const startProgramWorkout = async (req, res) => {
       return res.status(404).json({ error: 'Program day not found' });
     }
     const day = dayResult.rows[0];
+    // Phase 1C-2: an ended revocable assignment can't be started again.
+    const blocked = await assignmentBlock(client, { programId: Number(programId), routineId: day.routine_id, userId: uid });
+    if (blocked) {
+      await client.query('ROLLBACK');
+      return res.status(409).json({ error: blocked, code: 'ASSIGNMENT_ENDED' });
+    }
     if (!day.routine_id) {
       await client.query('ROLLBACK');
       return res.status(400).json({ error: 'This day has no routine assigned' });

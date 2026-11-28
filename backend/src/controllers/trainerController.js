@@ -19,6 +19,7 @@ const { PASSWORD_REGEX } = require('./authController');
 const { sendVerificationEmail } = require('../utils/emailService');
 const R = require('../utils/retention');
 const { buildClientCopy } = require('../utils/clientCopy');
+const { endAssignmentsForRelationship } = require('../utils/assignments');
 
 const { httpError, idOf } = T;
 const INVITE_DAYS_DEFAULT = 7;
@@ -362,6 +363,8 @@ const clientRevoke = async (req, res) => {
         `UPDATE trainer_client_relationships SET status = 'revoked', revoked_at = NOW(), revoke_message = $2, updated_at = NOW() WHERE id = $1 RETURNING *`,
         [cur.id, message]
       );
+      // Phase 1C-2: revocable assignments end with the relationship; permanent ones stay.
+      const endedAssignments = await endAssignmentsForRelationship(db, cur.id);
       const copy = await R.makeRetainedCopy(db, cur, cur.categories_enabled, 'revoke');
       await T.notify(db, cur.trainer_user_id, 'relationship_revoked', `${await displayName(db, uid)} ended your access`,
         message ? `Their message: ${message}` : null,
@@ -369,9 +372,9 @@ const clientRevoke = async (req, res) => {
       await T.notify(db, uid, 'relationship_revoked_by_you', 'You ended a trainer\'s access',
         `The trainer can no longer see your data. An anonymized copy (no names, email or notes) is kept for ${R.RETENTION_DAYS} days, then deleted.`,
         { relationship_id: cur.id, retained_copy_id: copy.id, delete_after: copy.delete_after });
-      return { rel: r.rows[0], copy };
+      return { rel: r.rows[0], copy, endedAssignments };
     });
-    res.json({ relationship: await relationshipOut(pool, out.rel, uid), retained_copy: R.copyMeta(out.copy) });
+    res.json({ relationship: await relationshipOut(pool, out.rel, uid), retained_copy: R.copyMeta(out.copy), assignments_ended: out.endedAssignments });
   } catch (err) { fail(res, err, 'revoke'); }
 };
 
