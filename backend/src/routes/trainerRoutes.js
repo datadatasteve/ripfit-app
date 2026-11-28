@@ -31,11 +31,17 @@ myTrainers.get('/setting-changes', tc.clientSettingChanges);
 myTrainers.post('/:id/accept', tc.clientAccept);
 myTrainers.post('/:id/decline', tc.clientDecline);
 myTrainers.get('/:id/access-log', tc.clientAccessLog);
+myTrainers.post('/:id/revoke', tc.clientRevoke);
+myTrainers.get('/:id/retained', tc.clientRetained);
+myTrainers.get('/:id/retained/:copyId', tc.clientRetainedView);
+myTrainers.get('/:id/export', tc.clientExport);
 
 const trainer = express.Router();
 trainer.use(authenticate, tc.requireTrainer);
 trainer.get('/clients', tc.listClients);
 trainer.put('/clients/:clientId/categories', tc.setCategories);
+trainer.get('/retained', tc.trainerRetained);
+trainer.get('/retained/:id/export', tc.trainerRetainedExport);
 
 // Client data: every route here goes through requireTrainerAccess(category).
 // tests/trainerRoutes.test.js fails if one does not.
@@ -48,6 +54,9 @@ clientData.get('/settings',                requireTrainerAccess('workout'), td.g
 clientData.put('/settings',                requireTrainerAccess('workout', 'settings'), td.putSettings);
 clientData.get('/nutrition/days/:date',    requireTrainerAccess('nutrition'), td.getNutritionDay);
 clientData.get('/body/measurements',       requireTrainerAccess('body_composition'), td.listMeasurements);
+for (const c of ['workout', 'nutrition', 'body_composition']) {
+  clientData.get(`/export/${c}`, requireTrainerAccess(c, 'export'), tc.exportCategory(c));
+}
 trainer.use('/clients/:clientId', clientData);
 
 const notifications = express.Router();

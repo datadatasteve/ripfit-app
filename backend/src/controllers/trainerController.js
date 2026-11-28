@@ -17,6 +17,8 @@ const V = require('../utils/validate');
 const T = require('../utils/trainerAccess');
 const { PASSWORD_REGEX } = require('./authController');
 const { sendVerificationEmail } = require('../utils/emailService');
+const R = require('../utils/retention');
+const { buildClientCopy } = require('../utils/clientCopy');
 
 const { httpError, idOf } = T;
 const INVITE_DAYS_DEFAULT = 7;
@@ -268,6 +270,7 @@ async function relationshipOut(db, rel, viewerId) {
 // GET /my-trainers — relationships where I am the client
 const listMyTrainers = async (req, res) => {
   try {
+    await R.retentionTick();
     const r = await pool.query(`SELECT * FROM trainer_client_relationships WHERE client_user_id = $1 ORDER BY created_at DESC, id DESC`, [req.user.userId]);
     res.json({ relationships: await Promise.all(r.rows.map(x => relationshipOut(pool, x, req.user.userId))) });
   } catch (err) { fail(res, err, 'list trainers'); }
@@ -343,6 +346,70 @@ const clientSettingChanges = async (req, res) => {
   } catch (err) { fail(res, err, 'list setting changes'); }
 };
 
+// POST /my-trainers/:id/revoke  { message? } — the client ends an active relationship, at once.
+// The trainer loses access on its very next request (the access check reads
+// the status every time), is notified with the message, and keeps only an
+// anonymized copy of what it could see, deleted after 30 days. Nothing of the
+// client's own data is changed or deleted.
+const clientRevoke = async (req, res) => {
+  const uid = req.user.userId;
+  try {
+    const message = V.take(V.text(req.body?.message, 'message', 1000));
+    const out = await tx(async db => {
+      const cur = await clientRelationship(db, req.params.id, uid, { lock: true });
+      if (cur.status !== 'active') throw httpError(409, cur.status === 'pending' ? 'This request is pending: decline it instead' : `This relationship is already ${cur.status}`);
+      const r = await db.query(
+        `UPDATE trainer_client_relationships SET status = 'revoked', revoked_at = NOW(), revoke_message = $2, updated_at = NOW() WHERE id = $1 RETURNING *`,
+        [cur.id, message]
+      );
+      const copy = await R.makeRetainedCopy(db, cur, cur.categories_enabled, 'revoke');
+      await T.notify(db, cur.trainer_user_id, 'relationship_revoked', `${await displayName(db, uid)} ended your access`,
+        message ? `Their message: ${message}` : null,
+        { relationship_id: cur.id, retained_copy_id: copy.id, delete_after: copy.delete_after });
+      await T.notify(db, uid, 'relationship_revoked_by_you', 'You ended a trainer\'s access',
+        `The trainer can no longer see your data. An anonymized copy (no names, email or notes) is kept for ${R.RETENTION_DAYS} days, then deleted.`,
+        { relationship_id: cur.id, retained_copy_id: copy.id, delete_after: copy.delete_after });
+      return { rel: r.rows[0], copy };
+    });
+    res.json({ relationship: await relationshipOut(pool, out.rel, uid), retained_copy: R.copyMeta(out.copy) });
+  } catch (err) { fail(res, err, 'revoke'); }
+};
+
+// GET /my-trainers/:id/retained — the anonymized copies kept for that relationship
+const clientRetained = async (req, res) => {
+  const uid = req.user.userId;
+  try {
+    await R.retentionTick();
+    const rel = await clientRelationship(pool, req.params.id, uid);
+    const r = await pool.query(`SELECT * FROM retained_client_copies WHERE relationship_id = $1 ORDER BY id`, [rel.id]);
+    res.json({ relationship_id: rel.id, retained: r.rows.map(R.copyMeta) });
+  } catch (err) { fail(res, err, 'list retained copies'); }
+};
+
+// GET /my-trainers/:id/retained/:copyId — exactly what is kept about me
+const clientRetainedView = async (req, res) => {
+  const uid = req.user.userId;
+  try {
+    await R.retentionTick();
+    const rel = await clientRelationship(pool, req.params.id, uid);
+    const r = await pool.query(`SELECT * FROM retained_client_copies WHERE id = $1 AND relationship_id = $2`, [idOf(req.params.copyId), rel.id]);
+    if (!r.rows[0]) throw httpError(404, 'Copy not found');
+    if (r.rows[0].deleted_at) throw httpError(410, 'This copy has been deleted');
+    res.json({ retained_copy: R.copyMeta(r.rows[0]), data: r.rows[0].data });
+  } catch (err) { fail(res, err, 'read retained copy'); }
+};
+
+// GET /my-trainers/:id/export — the client's own data in that relationship's categories (not anonymized: it is theirs)
+const clientExport = async (req, res) => {
+  const uid = req.user.userId;
+  try {
+    const rel = await clientRelationship(pool, req.params.id, uid);
+    const data = await buildClientCopy(pool, uid, rel.categories_requested, { anonymize: false });
+    res.set('Content-Disposition', `attachment; filename="ripfit-export-${rel.id}.json"`);
+    res.json(data);
+  } catch (err) { fail(res, err, 'export'); }
+};
+
 // ── Trainer side ─────────────────────────────────────────────────────────────
 
 /** Every /trainer route: the caller must be a trainer right now. */
@@ -356,6 +423,7 @@ async function requireTrainer(req, res, next) {
 // GET /trainer/clients
 const listClients = async (req, res) => {
   try {
+    await R.retentionTick();
     const r = await pool.query(`SELECT * FROM trainer_client_relationships WHERE trainer_user_id = $1 ORDER BY created_at DESC, id DESC`, [req.user.userId]);
     res.json({ relationships: await Promise.all(r.rows.map(x => relationshipOut(pool, x, req.user.userId))) });
   } catch (err) { fail(res, err, 'list clients'); }
@@ -378,7 +446,42 @@ const setCategories = async (req, res) => {
   } catch (err) { fail(res, err, 'set categories'); }
 };
 
+// GET /trainer/clients/:clientId/export/:category — behind requireTrainerAccess(category).
+// Anonymized, exact values; RipFit keeps the same anonymized copy for 30 days.
+function exportCategory(category) {
+  return async (req, res) => {
+    try {
+      const rel = req.trainerAccess.relationship;
+      const copy = await R.makeRetainedCopy(pool, rel, [category], 'export');
+      res.set('Content-Disposition', `attachment; filename="client-export-${copy.id}.json"`);
+      res.json({ retained_copy: R.copyMeta(copy), data: copy.data });
+    } catch (err) { fail(res, err, 'export'); }
+  };
+}
+
+// GET /trainer/retained — the trainer's retained copies (anonymized)
+const trainerRetained = async (req, res) => {
+  try {
+    await R.retentionTick();
+    const r = await pool.query(`SELECT * FROM retained_client_copies WHERE trainer_user_id = $1 ORDER BY id DESC`, [req.user.userId]);
+    res.json({ retained: r.rows.map(R.copyMeta) });
+  } catch (err) { fail(res, err, 'list retained copies'); }
+};
+
+// GET /trainer/retained/:id/export — while the 30 days last
+const trainerRetainedExport = async (req, res) => {
+  try {
+    await R.retentionTick();
+    const r = await pool.query(`SELECT * FROM retained_client_copies WHERE id = $1 AND trainer_user_id = $2`, [idOf(req.params.id), req.user.userId]);
+    if (!r.rows[0]) throw httpError(404, 'Copy not found');
+    if (r.rows[0].deleted_at) throw httpError(410, 'This copy has been deleted');
+    res.set('Content-Disposition', `attachment; filename="client-copy-${r.rows[0].id}.json"`);
+    res.json({ retained_copy: R.copyMeta(r.rows[0]), data: r.rows[0].data });
+  } catch (err) { fail(res, err, 'export retained copy'); }
+};
+
 module.exports = {
+  clientRevoke, clientRetained, clientRetainedView, clientExport, exportCategory, trainerRetained, trainerRetainedExport,
   adminSetTrainer, createInvite, listInvites, cancelInvite, previewInvite, acceptInvite, signupFromInvite,
   relationshipOut, listMyTrainers, clientRelationship, clientAccept, clientDecline, clientAccessLog, clientSettingChanges,
   requireTrainer, listClients, setCategories, displayName, tx, fail,

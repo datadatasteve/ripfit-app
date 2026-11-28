@@ -2,6 +2,7 @@
 // Phase 1C-1: in-app notifications (no email, no push). Each user reads only their own.
 const { pool } = require('../config/database');
 const { idOf } = require('../utils/trainerAccess');
+const { retentionTick } = require('../utils/retention');
 
 const out = r => ({ id: Number(r.id), type: r.type, title: r.title, body: r.body, data: r.data, created_at: r.created_at, read_at: r.read_at, read: !!r.read_at });
 
@@ -9,7 +10,7 @@ const out = r => ({ id: Number(r.id), type: r.type, title: r.title, body: r.body
 async function listNotifications(req, res) {
   try {
     const uid = req.user.userId;
-    if (req.app.locals.retentionTick) await req.app.locals.retentionTick();
+    await retentionTick();   // 30-day clock reminders and deletions (Phase 1C-1)
     const unread = req.query.unread === 'true';
     const limit = Math.min(Math.max(parseInt(req.query.limit, 10) || 100, 1), 500);
     const r = await pool.query(
