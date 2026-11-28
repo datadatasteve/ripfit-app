@@ -11,6 +11,7 @@
 - **Updated 2026-11-28 (Phase 1B-2)** for migration 038, checked against `backend/scripts/one-off/dump-schema.js` run on a local database built from 001 through 038.
 - **Updated 2026-11-28 (Phase 1C-1)** for migration 039, checked the same way on a local database built from 001 through 039.
 - **Updated 2026-11-28 (Phase 1C-2)** for migration 040, checked the same way on a local database built from 001 through 040. Migration 040 also inserts system rows: 5 `dummy_client_templates` and 4 archived `foods` (`source 'dummy_seed'`).
+- **Updated 2026-11-28 (Phase 2-1)** for migration 041 (two user settings and `exercises.muscles_source`), checked the same way on a local database built from 001 through 041.
 
 ## Connection
 
@@ -456,6 +457,9 @@ Created in migration 001.
 |video_url_female|varchar|migration 021|
 |instructions|text[]|migration 021|
 |source|varchar|migration 027; default 'admin'|
+|muscles_source|text|migration 041; NULL, dataset (backfill script) or admin (coverage edit); muscles_primary / muscles_secondary hold canonical diagram slugs (Phase 2-1)|
+
+Constraints: `exercises_muscles_source_allowed` CHECK (((muscles_source IS NULL) OR (muscles_source = ANY (ARRAY['dataset'::text, 'admin'::text]))))
 
 ### food_label_photos
 
@@ -1575,12 +1579,16 @@ Created in migration 001.
 |is_dummy|boolean not null|migration 040; default false; a dummy client (never logs in, never notified, not in admin lists)|
 |dummy_owner_user_id|integer FK → users (cascade)|migration 040|
 |dummy_template_key|text|migration 040|
+|exercise_video_visible|boolean not null|migration 041; default false; the in-workout video button is shown|
+|exercise_video_demo|text not null|migration 041; default 'male' (male, female)|
 
 Constraints: `oauth_unique` UNIQUE (oauth_provider, oauth_id); `users_email_key` UNIQUE (email); `users_previous_notes_scope_check` CHECK (((previous_notes_scope)::text = ANY ((ARRAY['all'::character varying, 'program'::character varying, 'non_program'::character varying])::text[]))); `users_reorder_mode_check` CHECK (((reorder_mode)::text = ANY ((ARRAY['drag'::character varying, 'arrows'::character varying])::text[]))); `users_username_key` UNIQUE (username); `users_workout_age_limit_hours_allowed` CHECK (workout_age_limit_hours IN (1,2,3,4,5,6,7,8,9,10,11,12,24,36,48)); `users_pause_note_minutes_allowed` CHECK (pause_note_minutes IN (5,10,15,20,25,30,35,40,45,50,55,60)); `users_log_set_button_position_allowed` CHECK (log_set_button_position IN ('inline','pinned')); `users_tempo_countdown_beeps_allowed` CHECK (tempo_countdown_beeps BETWEEN 0 AND 5)
 
 Added constraints (Phase 1A): `users_bmr_formula_allowed` CHECK ((bmr_formula = ANY (ARRAY['mifflin_st_jeor'::text, 'harris_benedict'::text, 'katch_mcardle'::text]))); `users_diet_type_allowed` CHECK ((diet_type = ANY (ARRAY['standard'::text, 'vegetarian'::text, 'vegan'::text, 'keto'::text, 'low_carb'::text, 'high_protein'::text, 'custom'::text]))); `users_overconsumption_threshold_range` CHECK (((overconsumption_threshold_pct >= (0)::numeric) AND (overconsumption_threshold_pct <= (100)::numeric)))
 
 Added constraints (Phase 1B-2): `users_weight_reminder_every_days_range` CHECK (((weight_reminder_every_days IS NULL) OR ((weight_reminder_every_days >= 1) AND (weight_reminder_every_days <= 90)))); `users_weight_reminder_mode_allowed` CHECK ((weight_reminder_mode = ANY (ARRAY['off'::text, 'every_n_days'::text, 'weekdays'::text]))); `users_weight_reminder_weekdays_range` CHECK (((weight_reminder_weekdays IS NULL) OR (weight_reminder_weekdays <@ ARRAY[(0)::smallint, (1)::smallint, (2)::smallint, (3)::smallint, (4)::smallint, (5)::smallint, (6)::smallint])))
+
+Added constraints (Phase 2-1): `users_exercise_video_demo_allowed` CHECK ((exercise_video_demo = ANY (ARRAY['male'::text, 'female'::text])))
 
 ### water_logs
 
