@@ -59,4 +59,7 @@ router.get('/label-submissions/:id',          nx.adminGetSubmission);
 router.post('/label-submissions/:id/approve', nx.adminApprove);
 router.post('/label-submissions/:id/reject',  nx.adminReject);
 
+// Trainer flag (Phase 1C-1; admin check inside the handler)
+router.put('/users/:id/trainer', require('../controllers/trainerController').adminSetTrainer);
+
 module.exports = router;
