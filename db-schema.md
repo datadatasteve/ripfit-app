@@ -9,6 +9,7 @@
 - **Updated 2026-11-26 (Phase 1A-2)** for migrations 034, 035 and 036, generated from `backend/scripts/one-off/dump-schema.js` run on a local database built from migrations 001 through 036 (every table and column the dump lists is here; `schema_migrations` is left out as before). Soft delete (036): `workouts`, `workout_sets` and `workout_cardio_segments` have `deleted_at`; every read path skips rows where it is set.
 - **Updated 2026-11-27 (Phase 1B-1)** for migration 037, generated the same way from a local database built from 001 through 037. `meals.meal_type` also accepts 'snacks' since 037.
 - **Updated 2026-11-28 (Phase 1B-2)** for migration 038, checked against `backend/scripts/one-off/dump-schema.js` run on a local database built from 001 through 038.
+- **Updated 2026-11-28 (Phase 1C-1)** for migration 039, checked the same way on a local database built from 001 through 039.
 
 ## Connection
 
@@ -703,6 +704,21 @@ Created in migration 036. Rules-based note tags (Phase 1A-2), rebuilt whenever a
 
 Constraints: `note_tags_source_type_allowed` CHECK ((source_type = ANY (ARRAY['workout_overall'::text, 'workout_session'::text, 'exercise'::text, 'segment'::text])))
 
+### notifications
+
+Created in migration 039. In-app notifications (Phase 1C-1). No email, no push.
+
+|Column|Type|Notes|
+|---|---|---|
+|id|bigserial PK|migration 039|
+|user_id|integer FK → users (cascade) not null|migration 039|
+|type|text not null|migration 039|
+|title|text not null|migration 039|
+|body|text|migration 039|
+|data|jsonb|migration 039|
+|created_at|timestamptz|migration 039; default now()|
+|read_at|timestamptz|migration 039|
+
 ### nutrient_goals
 
 Created in migration 037. Nutrient goals (Phase 1B-1): daily or weekly; at_least / at_most / range; amount or percent of calories; soft and hard limits (warnings only).
@@ -1021,6 +1037,26 @@ Created in migration 036. Edit audit trail (Phase 1A-2): one row per edit, soft 
 
 Constraints: `record_edits_action_allowed` CHECK ((action = ANY (ARRAY['edit'::text, 'delete'::text, 'restore'::text]))); `record_edits_type_allowed` CHECK ((record_type = ANY (ARRAY['workout'::text, 'set'::text, 'segment'::text])))
 
+### retained_client_copies
+
+Created in migration 039. Retained anonymized copies (Phase 1C-1), made on revoke and on trainer export. `data` holds only anonymized data and is set to NULL when `delete_after` passes (30 days); the row stays as a dated record. Not linked to the client's user id.
+
+|Column|Type|Notes|
+|---|---|---|
+|id|serial PK|migration 039|
+|relationship_id|integer FK → trainer_client_relationships (set null)|migration 039|
+|trainer_user_id|integer FK → users (cascade)|migration 039|
+|subject_label|text not null|migration 039|
+|reason|text not null|migration 039|
+|categories|text[] not null|migration 039|
+|data|jsonb|migration 039|
+|created_at|timestamptz not null|migration 039; default now()|
+|delete_after|timestamptz not null|migration 039|
+|reminders_sent|int4[] not null|migration 039; default '{}'|
+|deleted_at|timestamptz|migration 039|
+
+Constraints: `retained_reason_allowed` CHECK ((reason = ANY (ARRAY['revoke'::text, 'export'::text, 'deletion'::text])))
+
 ### review_snapshots
 
 Created in migration 036. Cached daily / weekly review summaries (Phase 1A-2), one per user, period type and start.
@@ -1151,6 +1187,79 @@ Created in migration 025.
 |created_at|timestamptz|migration 025; default now()|
 
 Constraints: `tempo_templates_concentric_check` CHECK ((concentric >= 0)); `tempo_templates_eccentric_check` CHECK ((eccentric >= 0)); `tempo_templates_pause_check` CHECK ((pause >= 0))
+
+### trainer_access_log
+
+Created in migration 039. Trainer access log (Phase 1C-1): every trainer read, export and settings change of a client's data, by category.
+
+|Column|Type|Notes|
+|---|---|---|
+|id|bigserial PK|migration 039|
+|relationship_id|integer FK → trainer_client_relationships (set null)|migration 039|
+|trainer_user_id|integer FK → users (set null)|migration 039|
+|client_user_id|integer FK → users (cascade)|migration 039|
+|category|text not null|migration 039|
+|action|text not null|migration 039|
+|path|text|migration 039|
+|accessed_at|timestamptz|migration 039; default now()|
+
+### trainer_client_relationships
+
+Created in migration 039. Trainer-client relationships (Phase 1C-1). `categories_requested` = what the trainer declared and the client accepted; `categories_enabled` = the subset switched on. At most one pending or active row per pair.
+
+|Column|Type|Notes|
+|---|---|---|
+|id|serial PK|migration 039|
+|trainer_user_id|integer FK → users (cascade) not null|migration 039|
+|client_user_id|integer FK → users (cascade) not null|migration 039|
+|status|text not null|migration 039; default 'pending'|
+|initiated_by|text not null|migration 039|
+|invite_id|integer FK → trainer_invites (set null)|migration 039|
+|categories_requested|text[] not null|migration 039|
+|categories_enabled|text[] not null|migration 039|
+|created_at|timestamptz|migration 039; default now()|
+|accepted_at|timestamptz|migration 039|
+|declined_at|timestamptz|migration 039|
+|revoked_at|timestamptz|migration 039|
+|revoke_message|text|migration 039|
+|updated_at|timestamptz|migration 039; default now()|
+
+Constraints: `tcr_categories_allowed` CHECK (((cardinality(categories_requested) > 0) AND (categories_requested <@ ARRAY['workout'::text, 'nutrition'::text, 'body_composition'::text]) AND (categories_enabled <@ categories_requested))); `tcr_initiated_by_allowed` CHECK ((initiated_by = ANY (ARRAY['trainer'::text, 'client'::text]))); `tcr_not_self` CHECK ((trainer_user_id <> client_user_id)); `tcr_status_allowed` CHECK ((status = ANY (ARRAY['pending'::text, 'active'::text, 'declined'::text, 'revoked'::text])))
+
+### trainer_invites
+
+Created in migration 039. Invite links (Phase 1C-1). Only the SHA-256 hash of the token is stored. Single use, with an expiry.
+
+|Column|Type|Notes|
+|---|---|---|
+|id|serial PK|migration 039|
+|created_by_user_id|integer FK → users (cascade) not null|migration 039|
+|kind|text not null|migration 039|
+|token_hash|text not null|migration 039|
+|categories|text[]|migration 039|
+|note|text|migration 039|
+|expires_at|timestamptz not null|migration 039|
+|used_at|timestamptz|migration 039|
+|used_by_user_id|integer FK → users (set null)|migration 039|
+|cancelled_at|timestamptz|migration 039|
+|created_at|timestamptz|migration 039; default now()|
+
+Constraints: `trainer_invites_categories_allowed` CHECK (((categories IS NULL) OR ((cardinality(categories) > 0) AND (categories <@ ARRAY['workout'::text, 'nutrition'::text, 'body_composition'::text])))); `trainer_invites_kind_allowed` CHECK ((kind = ANY (ARRAY['client'::text, 'trainer'::text]))); `trainer_invites_token_hash_key` UNIQUE (token_hash)
+
+### trainer_setting_changes
+
+Created in migration 039. Settings a trainer changed for a client (Phase 1C-1).
+
+|Column|Type|Notes|
+|---|---|---|
+|id|serial PK|migration 039|
+|relationship_id|integer FK → trainer_client_relationships (set null)|migration 039|
+|trainer_user_id|integer FK → users (set null)|migration 039|
+|client_user_id|integer FK → users (cascade) not null|migration 039|
+|setting|text not null|migration 039|
+|old_value|text|migration 039|
+|new_value|text|migration 039|
+|changed_at|timestamptz|migration 039; default now()|
 
 ### user_exercise_names
 
@@ -1304,6 +1413,8 @@ Created in migration 001.
 |weight_reminder_weekdays|smallint[]|migration 038; 0 = Mon … 6 = Sun|
 |weight_reminder_anchor|date|migration 038; the date the schedule was saved|
 |weight_reminder_dismissed_on|date|migration 038|
+|is_trainer|boolean not null|migration 039; default false; set by admins only|
+|created_via_invite_id|integer FK → trainer_invites (set null)|migration 039; the trainer invite the account was created from|
 
 Constraints: `oauth_unique` UNIQUE (oauth_provider, oauth_id); `users_email_key` UNIQUE (email); `users_previous_notes_scope_check` CHECK (((previous_notes_scope)::text = ANY ((ARRAY['all'::character varying, 'program'::character varying, 'non_program'::character varying])::text[]))); `users_reorder_mode_check` CHECK (((reorder_mode)::text = ANY ((ARRAY['drag'::character varying, 'arrows'::character varying])::text[]))); `users_username_key` UNIQUE (username); `users_workout_age_limit_hours_allowed` CHECK (workout_age_limit_hours IN (1,2,3,4,5,6,7,8,9,10,11,12,24,36,48)); `users_pause_note_minutes_allowed` CHECK (pause_note_minutes IN (5,10,15,20,25,30,35,40,45,50,55,60)); `users_log_set_button_position_allowed` CHECK (log_set_button_position IN ('inline','pinned')); `users_tempo_countdown_beeps_allowed` CHECK (tempo_countdown_beeps BETWEEN 0 AND 5)
 
