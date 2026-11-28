@@ -858,7 +858,7 @@ async function adminResetPassword(req, res) {
     const bcrypt = require('bcrypt');
     const hash = await bcrypt.hash(new_password, 12);
     const result = await pool.query(
-      `UPDATE users SET password_hash = $1 WHERE email = $2 RETURNING id, email`,
+      `UPDATE users SET password_hash = $1 WHERE email = $2 AND NOT is_dummy RETURNING id, email`,
       [hash, email]
     );
     if (result.rows.length === 0) {

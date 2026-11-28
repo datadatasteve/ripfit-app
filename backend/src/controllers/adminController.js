@@ -48,6 +48,7 @@ async function listUsers(req, res) {
       LEFT JOIN cardio_sessions cs ON cs.user_id = u.id
       LEFT JOIN bug_reports br ON br.user_id = u.id
       LEFT JOIN error_logs el ON el.user_id = u.id AND el.resolved = FALSE
+      WHERE NOT u.is_dummy   -- Phase 1C-2: dummy clients are not real users
       GROUP BY u.id
       ORDER BY u.created_at DESC
     `);
@@ -71,7 +72,7 @@ async function getUser(req, res) {
               height_cm, weight_kg, date_of_birth, gender,
               units_weight, units_distance, theme_preference, goals,
               email_verified, is_admin, created_at, workout_rating_prefs
-       FROM users WHERE id = $1`,
+       FROM users WHERE id = $1 AND NOT is_dummy`,
       [id]
     );
 
@@ -146,7 +147,7 @@ async function updateUser(req, res) {
   try {
     if (new_password !== undefined) {
       const hash = await bcrypt.hash(new_password, 12);
-      await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2', [hash, id]);
+      await pool.query('UPDATE users SET password_hash = $1 WHERE id = $2 AND NOT is_dummy', [hash, id]);
     }
 
     if (email_verified !== undefined || is_admin !== undefined) {
@@ -154,7 +155,7 @@ async function updateUser(req, res) {
         `UPDATE users SET
            email_verified = COALESCE($1, email_verified),
            is_admin = COALESCE($2, is_admin)
-         WHERE id = $3`,
+         WHERE id = $3 AND NOT is_dummy`,
         [
           email_verified !== undefined ? email_verified : null,
           is_admin !== undefined ? is_admin : null,

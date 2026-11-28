@@ -77,11 +77,12 @@ async function login(req, res) {
 
   try {
     const result = await pool.query(
-      'SELECT id, username, email, password_hash, email_verified FROM users WHERE email = $1',
+      'SELECT id, username, email, password_hash, email_verified, is_dummy FROM users WHERE email = $1',
       [email]
     );
 
-    if (result.rows.length === 0) {
+    // Phase 1C-2: dummy clients can never log in.
+    if (result.rows.length === 0 || result.rows[0].is_dummy) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 

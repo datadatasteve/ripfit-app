@@ -88,9 +88,11 @@ function requireTrainerAccess(category, action = 'read') {
 }
 
 /** In-app notification (no email, no push). */
+// Phase 1C-2: a dummy client never receives a notification.
 async function notify(db, userId, type, title, body = null, data = null) {
   await db.query(
-    `INSERT INTO notifications (user_id, type, title, body, data) VALUES ($1,$2,$3,$4,$5)`,
+    `INSERT INTO notifications (user_id, type, title, body, data)
+     SELECT $1,$2,$3,$4,$5 WHERE NOT EXISTS (SELECT 1 FROM users WHERE id = $1 AND is_dummy)`,
     [userId, type, title, body, data ? JSON.stringify(data) : null]
   );
 }

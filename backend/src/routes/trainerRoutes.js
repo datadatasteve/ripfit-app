@@ -13,6 +13,7 @@ const nc = require('../controllers/notificationController');
 const tcc = require('../controllers/trainerContentController');
 const mp = require('../controllers/mealPlanController');
 const msg = require('../controllers/messageController');
+const dc = require('../controllers/dummyClientController');
 const { requireTrainerAccess } = require('../utils/trainerAccess');
 
 // Public invite endpoints: a tighter limit per IP, as for the calendar feed.
@@ -56,6 +57,10 @@ trainer.delete('/meal-plans/:id', mp.deletePlan);
 trainer.post('/meal-plans/:id/publish', mp.publishPlan);
 trainer.post('/meal-plans/:id/unpublish', mp.unpublishPlan);
 trainer.put('/meal-plans/:id/demo', mp.setPlanDemo);
+// Phase 1C-2: the caller's own dummy clients
+trainer.get('/dummy-clients', dc.listDummies);
+trainer.post('/dummy-clients', dc.createDummies);
+trainer.post('/dummy-clients/reset', dc.resetDummies);
 
 // Client data: every route here goes through requireTrainerAccess(category).
 // tests/trainerRoutes.test.js fails if one does not.

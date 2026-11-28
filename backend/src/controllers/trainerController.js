@@ -54,7 +54,7 @@ const adminSetTrainer = async (req, res) => {
     if (!admin.rows[0]?.is_admin) throw httpError(403, 'Admin access required');
     const flag = V.take(V.bool(req.body?.is_trainer, 'is_trainer'));
     if (flag === null) throw V.badRequest('is_trainer must be true or false');
-    const r = await pool.query('UPDATE users SET is_trainer = $2 WHERE id = $1 RETURNING id, username, is_trainer', [idOf(req.params.id), flag]);
+    const r = await pool.query('UPDATE users SET is_trainer = $2 WHERE id = $1 AND NOT is_dummy RETURNING id, username, is_trainer', [idOf(req.params.id), flag]);
     if (!r.rows[0]) throw httpError(404, 'User not found');
     res.json({ user: r.rows[0] });
   } catch (err) { fail(res, err, 'set trainer flag'); }
@@ -261,7 +261,8 @@ async function relationshipOut(db, rel, viewerId) {
     out.revoke_message = rel.revoke_message;
   } else {
     out.client = ['active', 'pending'].includes(rel.status)
-      ? { id: rel.client_user_id, display_name: await displayName(db, rel.client_user_id) }
+      ? { id: rel.client_user_id, display_name: await displayName(db, rel.client_user_id),
+          is_dummy: !!(await db.query('SELECT is_dummy FROM users WHERE id = $1', [rel.client_user_id])).rows[0]?.is_dummy }
       : { id: null, display_name: `Former client #${rel.id}` };
     if (rel.status === 'revoked') out.revoke_message = rel.revoke_message;
   }
@@ -455,6 +456,9 @@ function exportCategory(category) {
   return async (req, res) => {
     try {
       const rel = req.trainerAccess.relationship;
+      // Phase 1C-2: dummy clients are never exported.
+      const dummy = (await pool.query('SELECT is_dummy FROM users WHERE id = $1', [rel.client_user_id])).rows[0]?.is_dummy;
+      if (dummy) return res.status(409).json({ error: 'Dummy clients are practice data and are not exported' });
       const copy = await R.makeRetainedCopy(pool, rel, [category], 'export');
       res.set('Content-Disposition', `attachment; filename="client-export-${copy.id}.json"`);
       res.json({ retained_copy: R.copyMeta(copy), data: copy.data });
