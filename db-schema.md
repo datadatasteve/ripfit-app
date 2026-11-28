@@ -10,6 +10,7 @@
 - **Updated 2026-11-27 (Phase 1B-1)** for migration 037, generated the same way from a local database built from 001 through 037. `meals.meal_type` also accepts 'snacks' since 037.
 - **Updated 2026-11-28 (Phase 1B-2)** for migration 038, checked against `backend/scripts/one-off/dump-schema.js` run on a local database built from 001 through 038.
 - **Updated 2026-11-28 (Phase 1C-1)** for migration 039, checked the same way on a local database built from 001 through 039.
+- **Updated 2026-11-28 (Phase 1C-2)** for migration 040, checked the same way on a local database built from 001 through 040. Migration 040 also inserts system rows: 5 `dummy_client_templates` and 4 archived `foods` (`source 'dummy_seed'`).
 
 ## Connection
 
@@ -325,6 +326,18 @@ Created in migration 038. Craving log, "SAS" (Phase 1B-2): a food and portion th
 
 Constraints: `craving_logs_amount_positive` CHECK ((amount > (0)::numeric)); `craving_logs_values_nonneg` CHECK ((((grams IS NULL) OR (grams >= (0)::numeric)) AND ((calories IS NULL) OR (calories >= (0)::numeric)) AND ((fat_g IS NULL) OR (fat_g >= (0)::numeric)) AND ((sugar_g IS NULL) OR (sugar_g >= (0)::numeric))))
 
+### dummy_client_templates
+
+Created in migration 040. The system-owned dummy-client template set (Phase 1C-2): five practice clients, identical for every user, history dated relative to the copy day.
+
+|Column|Type|Notes|
+|---|---|---|
+|template_key|text not null|migration 040|
+|sort_order|integer not null|migration 040|
+|display_name|text not null|migration 040|
+|data|jsonb not null|migration 040|
+|updated_at|timestamptz|migration 040; default now()|
+
 ### error_logs
 
 Created in migration 013.
@@ -533,6 +546,32 @@ Created in migration 002.
 
 Constraints: `foods_fork_visibility_allowed` CHECK (((fork_visibility IS NULL) OR (fork_visibility = ANY (ARRAY['private'::text, 'clients'::text, 'public'::text])))); `positive_calories` CHECK ((calories_per_100g >= (0)::numeric)); `positive_macros` CHECK (((protein_per_100g >= (0)::numeric) AND (carbs_per_100g >= (0)::numeric) AND (fat_per_100g >= (0)::numeric)))
 
+### group_members
+
+Created in migration 040. Group-ready table (Phase 1C-2). Empty; no endpoints yet.
+
+|Column|Type|Notes|
+|---|---|---|
+|group_id|integer FK → groups (cascade) not null|migration 040|
+|user_id|integer FK → users (cascade) not null|migration 040|
+|role|text not null|migration 040; default 'member'|
+|joined_at|timestamptz|migration 040; default now()|
+
+Constraints: primary key (group_id, user_id)
+
+### groups
+
+Created in migration 040. Group-ready table (Phase 1C-2). Empty; no endpoints yet.
+
+|Column|Type|Notes|
+|---|---|---|
+|id|serial PK|migration 040|
+|owner_user_id|integer FK → users (cascade)|migration 040|
+|name|text not null|migration 040|
+|description|text|migration 040|
+|created_at|timestamptz|migration 040; default now()|
+|updated_at|timestamptz|migration 040; default now()|
+
 ### habit_logs
 
 Created in migration 036. Hand-logged habit values, one per habit per day (Phase 1A-2). Auto-metric habits are computed from workouts on read instead.
@@ -621,6 +660,69 @@ Created in migration 002.
 
 Constraints: `positive_serving` CHECK ((serving_size > (0)::numeric))
 
+### meal_plan_items
+
+Created in migration 040. Items of a meal plan (Phase 1C-2), by day number and meal slot.
+
+|Column|Type|Notes|
+|---|---|---|
+|id|serial PK|migration 040|
+|plan_id|integer FK → meal_plans (cascade) not null|migration 040|
+|day_number|integer not null|migration 040; default 1|
+|meal_slot|smallint not null|migration 040; default 1|
+|food_id|integer FK → foods (set null)|migration 040|
+|food_name|text|migration 040|
+|serving_size|numeric(8,2)|migration 040|
+|serving_unit|varchar(20)|migration 040; default 'g'|
+|note|text|migration 040|
+|order_index|integer not null|migration 040; default 1|
+
+Constraints: `meal_plan_items_day_range` (((day_number >= 1) AND (day_number <= 366))); `meal_plan_items_has_food` (((food_id IS NOT NULL) OR (food_name IS NOT NULL))); `meal_plan_items_serving_positive` (((serving_size IS NULL) OR (serving_size > (0)::numeric))); `meal_plan_items_slot_range` (((meal_slot >= 1) AND (meal_slot <= 8)))
+
+### meal_plan_recipients
+
+Created in migration 040. Selected clients of a published meal plan (Phase 1C-2).
+
+|Column|Type|Notes|
+|---|---|---|
+|plan_id|integer FK → meal_plans (cascade) not null|migration 040|
+|client_user_id|integer FK → users (cascade) not null|migration 040|
+|added_at|timestamptz|migration 040; default now()|
+
+Constraints: primary key (plan_id, client_user_id)
+
+### meal_plan_tags
+
+Created in migration 040. Tags of a meal plan (Phase 1C-2), for filtering.
+
+|Column|Type|Notes|
+|---|---|---|
+|plan_id|integer FK → meal_plans (cascade) not null|migration 040|
+|tag|text not null|migration 040|
+
+Constraints: `meal_plan_tags_format` ((tag ~ '^[a-z0-9][a-z0-9_-]{0,39}$'::text)); primary key (plan_id, tag)
+
+### meal_plans
+
+Created in migration 040. Trainer meal plans (Phase 1C-2): draft or published to all clients or selected clients; schedule by dates and item day numbers.
+
+|Column|Type|Notes|
+|---|---|---|
+|id|serial PK|migration 040|
+|trainer_user_id|integer FK → users (cascade) not null|migration 040|
+|title|text not null|migration 040|
+|description|text|migration 040|
+|status|text not null|migration 040; default 'draft'|
+|audience|text|migration 040|
+|starts_on|date|migration 040|
+|ends_on|date|migration 040|
+|is_demo|boolean not null|migration 040; default false|
+|published_at|timestamptz|migration 040|
+|created_at|timestamptz|migration 040; default now()|
+|updated_at|timestamptz|migration 040; default now()|
+
+Constraints: `meal_plans_audience_allowed` (((audience IS NULL) OR (audience = ANY (ARRAY['all_clients'::text, 'selected'::text])))); `meal_plans_dates_ordered` (((ends_on IS NULL) OR (starts_on IS NULL) OR (ends_on >= starts_on))); `meal_plans_status_allowed` ((status = ANY (ARRAY['draft'::text, 'published'::text]))); `meal_plans_title_not_blank` ((length(btrim(title)) > 0))
+
 ### meal_template_items
 
 Created in migration 037. Foods of a meal template (Phase 1B-1).
@@ -671,6 +773,34 @@ Created in migration 002.
 Constraints: `meals_meal_type_check` CHECK (meal_type IN ('breakfast', 'lunch', 'dinner', 'snack', 'snacks', 'other')) (widened in migration 037 to accept 'snacks', the value the Nutrition screen sends)
 
 Added constraints (Phase 1A): `meals_meal_slot_range` CHECK (((meal_slot IS NULL) OR ((meal_slot >= 1) AND (meal_slot <= 8))))
+
+### message_threads
+
+Created in migration 040. One message thread per trainer and client (Phase 1C-2).
+
+|Column|Type|Notes|
+|---|---|---|
+|id|serial PK|migration 040|
+|trainer_user_id|integer FK → users (cascade) not null|migration 040|
+|client_user_id|integer FK → users (cascade) not null|migration 040|
+|created_at|timestamptz|migration 040; default now()|
+
+Constraints: `message_threads_not_self` ((trainer_user_id <> client_user_id)); `message_threads_pair_unique` UNIQUE (trainer_user_id, client_user_id)
+
+### messages
+
+Created in migration 040. Messages (Phase 1C-2). read_at = when the other side read it.
+
+|Column|Type|Notes|
+|---|---|---|
+|id|bigserial PK|migration 040|
+|thread_id|integer FK → message_threads (cascade) not null|migration 040|
+|sender_user_id|integer FK → users (set null)|migration 040|
+|body|text not null|migration 040|
+|created_at|timestamptz|migration 040; default now()|
+|read_at|timestamptz|migration 040|
+
+Constraints: `messages_body_length` (((length(btrim(body)) >= 1) AND (length(btrim(body)) <= 4000)))
 
 ### muscles
 
@@ -962,6 +1092,9 @@ Created in migration 018.
 |color|text|migration 035|
 |overview|text|migration 035|
 |readiness_checkin|boolean|migration 036|
+|source_program_id|integer FK → programs (set null)|migration 040; the trainer's original of an assigned copy|
+|assignment_id|integer FK → trainer_assignments (set null)|migration 040|
+|is_demo|boolean not null|migration 040; default false; demo content any user can read|
 
 Added constraints (Phase 1A): `programs_color_hex` CHECK (((color IS NULL) OR (color ~ '^#[0-9A-Fa-f]{6}$'::text))); `programs_schedule_mode_allowed` CHECK ((schedule_mode = ANY (ARRAY['fixed'::text, 'flexible'::text]))); `programs_workouts_per_week_range` CHECK (((workouts_per_week IS NULL) OR ((workouts_per_week >= 1) AND (workouts_per_week <= 14))))
 
@@ -1203,6 +1336,30 @@ Created in migration 039. Trainer access log (Phase 1C-1): every trainer read, e
 |path|text|migration 039|
 |accessed_at|timestamptz|migration 039; default now()|
 
+### trainer_assignments
+
+Created in migration 040. Assignments (Phase 1C-2): a trainer's program or routine copied to a client, permanent or revocable. A revocable one ends by date, by the trainer or when the relationship is revoked; an ended one can't be started again (409).
+
+|Column|Type|Notes|
+|---|---|---|
+|id|serial PK|migration 040|
+|trainer_user_id|integer FK → users (set null)|migration 040|
+|client_user_id|integer FK → users (cascade) not null|migration 040|
+|relationship_id|integer FK → trainer_client_relationships (set null)|migration 040|
+|kind|text not null|migration 040|
+|source_program_id|integer FK → programs (set null)|migration 040|
+|source_routine_id|integer FK → workout_routines (set null)|migration 040|
+|client_program_id|integer FK → programs (set null)|migration 040|
+|client_routine_id|integer FK → workout_routines (set null)|migration 040|
+|mode|text not null|migration 040|
+|ends_on|date|migration 040|
+|status|text not null|migration 040; default 'active'|
+|ended_at|timestamptz|migration 040|
+|end_reason|text|migration 040|
+|created_at|timestamptz|migration 040; default now()|
+
+Constraints: `trainer_assignments_end_reason_allowed` (((end_reason IS NULL) OR (end_reason = ANY (ARRAY['date'::text, 'trainer'::text, 'relationship_revoked'::text])))); `trainer_assignments_ends_on_revocable` (((ends_on IS NULL) OR (mode = 'revocable'::text))); `trainer_assignments_kind_allowed` ((kind = ANY (ARRAY['program'::text, 'routine'::text]))); `trainer_assignments_mode_allowed` ((mode = ANY (ARRAY['permanent'::text, 'revocable'::text]))); `trainer_assignments_status_allowed` ((status = ANY (ARRAY['active'::text, 'ended'::text])))
+
 ### trainer_client_relationships
 
 Created in migration 039. Trainer-client relationships (Phase 1C-1). `categories_requested` = what the trainer declared and the client accepted; `categories_enabled` = the subset switched on. At most one pending or active row per pair.
@@ -1415,6 +1572,9 @@ Created in migration 001.
 |weight_reminder_dismissed_on|date|migration 038|
 |is_trainer|boolean not null|migration 039; default false; set by admins only|
 |created_via_invite_id|integer FK → trainer_invites (set null)|migration 039; the trainer invite the account was created from|
+|is_dummy|boolean not null|migration 040; default false; a dummy client (never logs in, never notified, not in admin lists)|
+|dummy_owner_user_id|integer FK → users (cascade)|migration 040|
+|dummy_template_key|text|migration 040|
 
 Constraints: `oauth_unique` UNIQUE (oauth_provider, oauth_id); `users_email_key` UNIQUE (email); `users_previous_notes_scope_check` CHECK (((previous_notes_scope)::text = ANY ((ARRAY['all'::character varying, 'program'::character varying, 'non_program'::character varying])::text[]))); `users_reorder_mode_check` CHECK (((reorder_mode)::text = ANY ((ARRAY['drag'::character varying, 'arrows'::character varying])::text[]))); `users_username_key` UNIQUE (username); `users_workout_age_limit_hours_allowed` CHECK (workout_age_limit_hours IN (1,2,3,4,5,6,7,8,9,10,11,12,24,36,48)); `users_pause_note_minutes_allowed` CHECK (pause_note_minutes IN (5,10,15,20,25,30,35,40,45,50,55,60)); `users_log_set_button_position_allowed` CHECK (log_set_button_position IN ('inline','pinned')); `users_tempo_countdown_beeps_allowed` CHECK (tempo_countdown_beeps BETWEEN 0 AND 5)
 
@@ -1528,6 +1688,9 @@ Created in migration 001.
 |secondary_muscles|text[]|migration 018; default '{}'|
 |tags|text[]|migration 018; default '{}'|
 |readiness_checkin|boolean|migration 036|
+|source_routine_id|integer FK → workout_routines (set null)|migration 040|
+|assignment_id|integer FK → trainer_assignments (set null)|migration 040|
+|is_demo|boolean not null|migration 040; default false|
 
 ### workout_session_events
 
