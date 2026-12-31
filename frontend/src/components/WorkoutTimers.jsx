@@ -35,14 +35,15 @@ const DEFAULT_COOLDOWN = 60;
 
 /**
  * Cooldown for an exercise before any user override: the routine's
- * cooldown_seconds, then a per-exercise rest_timer_seconds, then 60s.
+ * cooldown_seconds, then a per-exercise rest_timer_seconds, then the user's
+ * global default (Phase 3-1, users.rest_default_seconds), then 60s.
  * Shared with ActiveWorkout so the button label and the rest timer agree.
  */
-export function baseCooldownFor(exercise) {
+export function baseCooldownFor(exercise, userRestDefault) {
   // ?? on the routine value: a deliberate 0s rest (set in the routine builder)
-  // must stay 0 rather than fall through to the 60s default.
+  // must stay 0 rather than fall through to the default.
   return exercise?.template?.cooldown_seconds
-    ?? (exercise?.cooldown_seconds || exercise?.rest_timer_seconds || DEFAULT_COOLDOWN);
+    ?? (exercise?.cooldown_seconds || exercise?.rest_timer_seconds || userRestDefault || DEFAULT_COOLDOWN);
 }
 
 function mmss(totalSeconds) {
@@ -795,7 +796,7 @@ function VideoPanel({ exercise, demo, onDemoChange, onClose }) {
  * timer it starts after each set uses the same value. It lasts until the
  * exercise changes and is never written back to routine_exercises.
  */
-export default function WorkoutTimerBar({ exercise, cooldownOverride, onCooldownOverrideChange, timerOpen, onToggleTimer }) {
+export default function WorkoutTimerBar({ exercise, cooldownOverride, onCooldownOverrideChange, timerOpen, onToggleTimer, userRestDefault }) {
   // Remembered per user (Phase 2-1), so it no longer resets on each exercise.
   const [showVideo, setShowVideo] = useState(videoPrefsCache?.visible ?? false);
   const [demo, setDemo] = useState(videoPrefsCache?.demo ?? 'male');
@@ -809,7 +810,7 @@ export default function WorkoutTimerBar({ exercise, cooldownOverride, onCooldown
   const toggleVideo = () => { const next = !showVideo; setShowVideo(next); saveVideoPref({ visible: next }); };
   const chooseDemo = d => { setDemo(d); saveVideoPref({ demo: d }); };
 
-  const effectiveCooldown = cooldownOverride ?? baseCooldownFor(exercise);
+  const effectiveCooldown = cooldownOverride ?? baseCooldownFor(exercise, userRestDefault);
   const hasVideo = !!(exercise?.video_url_male || exercise?.video_url_female);
 
   if (!exercise?.id) return null;

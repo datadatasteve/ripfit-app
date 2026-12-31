@@ -39,7 +39,12 @@ test.describe('Phase 2-1', () => {
     await api(request, adminToken, 'PATCH', `/admin/coverage/exercises/${bench}`, {
       video_url_male: VIDEO_M, video_url_female: VIDEO_F, muscles_primary: ['chest'], muscles_secondary: ['triceps', 'front-deltoids'],
     });
-    await api(request, adminToken, 'PATCH', `/admin/coverage/exercises/${ohp}`, { video_url_male: null, video_url_female: null });
+    await api(request, adminToken, 'PATCH', `/admin/coverage/exercises/${ohp}`, {
+      video_url_male: null, video_url_female: null,
+      // Empty muscles so the inline-edit test's chip clicks are pure adds on
+      // a fresh database too (the chips toggle, not set).
+      muscles_primary: [], muscles_secondary: [],
+    });
     await api(request, userToken, 'PUT', '/users/me/preferences', { exercise_video_visible: false, exercise_video_demo: 'male' });
     const al = await request.get(`${API}/admin/exercises/${bench}/aliases`, { headers: { Authorization: `Bearer ${adminToken}` } });
     if (!(await al.json()).aliases.some(a => a.alias === 'Flat bench press')) {

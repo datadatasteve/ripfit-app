@@ -18,6 +18,9 @@ export const DEFAULT_USER_PREFS = {
   tempo_countdown_beeps: 3,        // tempo lead-in beeps before the first rep; 0 = off (max 5)
   tempo_click_track_enabled: true, // Tempo track button on exercises with a tempo (migration 034)
   tempo_track_with_timers: false,  // start the tempo track with the Timers panel's Start (migration 034)
+  // Phase 3-1: global fallback for the post-set rest timer, in seconds
+  // (migration 043; 0-600). The per-exercise override in the timer bar wins.
+  rest_default_seconds: 60,
 };
 
 /** Allowed values; the server rejects anything else (migration 033). */

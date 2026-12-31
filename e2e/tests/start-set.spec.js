@@ -71,8 +71,9 @@ test.describe('Start Set', () => {
     await openApp(page, { resume: true });
     await page.getByRole('button', { name: /Next/ }).last().click();
     await expect(page.locator('.aw-tempo-label')).toHaveText('Tempo: 1-1-1');
-    // Typed reps win, so clear the set form's Reps box first.
-    await page.getByPlaceholder('Reps', { exact: true }).fill('');
+    // Typed reps win, so clear the set form's Reps box first. (Phase 3-1:
+    // the placeholder can carry a "last: …" ghost value, so match by prefix.)
+    await page.getByPlaceholder(/^Reps/).fill('');
     const field = page.locator('.aw-set-reps input');
     await expect(field).toHaveValue('10');
     await expect(field).toHaveAttribute('inputmode', 'numeric');

@@ -62,3 +62,28 @@ SELECT 'Overhead Press',
              'Brace the core and press the bar overhead.',
              'Lower with control back to the shoulders.']
 WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name = 'Overhead Press');
+
+-- Phase 3-1: search-fix fixtures. The biceps/triceps search filter matches
+-- the muscle arrays (the subcategory column is empty on Arms rows), so these
+-- rows carry the muscles the filter looks for. Idempotent.
+INSERT INTO exercises (name, description, category, equipment_type,
+                       muscles_primary, muscles_secondary, instructions)
+SELECT 'Cable Triceps Pushdown',
+       'Push the cable down by extending the elbows.',
+       'Arms', 'Cable',
+       ARRAY['triceps'], ARRAY[]::text[],
+       ARRAY['Set the pulley high and grip the bar.',
+             'Keep the elbows pinned to the sides.',
+             'Extend the elbows fully, then return with control.']
+WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name = 'Cable Triceps Pushdown');
+
+INSERT INTO exercises (name, description, category, equipment_type,
+                       muscles_primary, muscles_secondary, instructions)
+SELECT 'Incline Dumbbell Bicep Curl',
+       'Curl the dumbbells from an incline bench position.',
+       'Arms', 'Dumbbell',
+       ARRAY['biceps'], ARRAY[]::text[],
+       ARRAY['Sit back on an incline bench with the arms hanging.',
+             'Curl the weights up without moving the elbows.',
+             'Lower with control to a full stretch.']
+WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name = 'Incline Dumbbell Bicep Curl');

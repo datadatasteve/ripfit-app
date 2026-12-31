@@ -1792,6 +1792,10 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
   const { workoutClosedElsewhere } = useActiveWorkoutControls();
   const [currentExerciseIdx, setCurrentExerciseIdx] = useState(0);
   const [setForm, setSetForm] = useState({ reps: '', weight: '', rpe: '' });
+  // Phase 3-1: set-type chips on the Log Set card (normal / warmup / drop /
+  // failure) and the drop-set quick-add's in-flight flag.
+  const [setType, setSetType] = useState('normal');
+  const [dropSaving, setDropSaving] = useState(false);
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [showChangeExercise, setShowChangeExercise] = useState(false);
   const [showToast, setShowToast] = useState(false);
@@ -2038,6 +2042,10 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
     }
   };
   const loggedSets = currentExercise.logged_sets || [];
+  // Phase 3-1: previous-session sets as ghost placeholders on the Log Set
+  // card — the set at this session's index, falling back to the last one.
+  const prevSetsForGhost = currentExercise.last_performance?.sets_completed || [];
+  const ghostSet = prevSetsForGhost[loggedSets.length] || prevSetsForGhost[prevSetsForGhost.length - 1] || null;
   const targetSets = currentExercise.template?.target_sets || 3;
 
   useEffect(() => {
@@ -2330,7 +2338,9 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
           set_number: setNumber,
           reps_completed: parseInt(setForm.reps),
           weight_used: parseFloat(weightValue),
-          rpe: setForm.rpe ? parseInt(setForm.rpe) : null
+          rpe: setForm.rpe ? parseInt(setForm.rpe) : null,
+          // Phase 3-1: the chip selected on the Log Set card.
+          set_type: setType
         })
       });
 
@@ -2351,12 +2361,13 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
           reps_completed: parseInt(setForm.reps),
           weight_used: parseFloat(weightValue),
           rpe: setForm.rpe ? parseInt(setForm.rpe) : null,
-          set_type: 'normal'
+          set_type: setType
         });
         if (notesUpdated) {
           updated[currentExerciseIdx].exercise_notes = updatedNotesText;
         }
         setActiveWorkout({ ...workout, exercises: updated });
+        setSetType('normal'); // chips reset after each logged set
       } else {
         console.error('Failed to log set:', await res.text());
         alert('Failed to log set');
@@ -2373,10 +2384,12 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
     const flow = supersetMembers.length >= 2 ? nextInSuperset(setNumber) : null;
 
     // Start rest timer - timestamp-based so it survives navigation/unmount.
-    // The user's override wins; otherwise the routine's cooldown_seconds, then 60s.
+    // The user's override wins; otherwise the routine's cooldown_seconds, then
+    // the exercise's rest_timer_seconds, then the user's global default
+    // (Phase 3-1, users.rest_default_seconds), then 60s.
     // In a superset that is the last exercise of the round (the one just logged).
     const restEnabled = currentExercise.rest_timer_enabled !== false; // default true
-    const restDuration = cooldownOverride ?? baseCooldownFor(currentExercise);
+    const restDuration = cooldownOverride ?? baseCooldownFor(currentExercise, prefs.rest_default_seconds);
 
     if (flow) {
       if (flow.rest && restEnabled) {
@@ -2407,6 +2420,66 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
       setTimeout(() => autoNextExercise(), 750);
     } else {
       setSetForm({ ...setForm, reps: '', rpe: '' });
+    }
+  };
+
+  // ── Drop-set quick-add (Phase 3-1) ──
+  // The most recent set with a known weight: this session's last logged set
+  // with weight > 0, else the previous session's last such set. Drives the
+  // "+3 drop sets −20%" button on the Log Set card.
+  const dropParentSet = (() => {
+    const logged = currentExercise.logged_sets || [];
+    for (let i = logged.length - 1; i >= 0; i--) {
+      const w = parseFloat(logged[i].weight_used);
+      if (w > 0) return { weight: w, reps: logged[i].reps_completed };
+    }
+    const prev = currentExercise.last_performance?.sets_completed || [];
+    for (let i = prev.length - 1; i >= 0; i--) {
+      const w = parseFloat(prev[i].weight);
+      if (w > 0) return { weight: w, reps: prev[i].reps };
+    }
+    return null;
+  })();
+
+  // One tap logs three drop sets at 80% of the parent weight with the
+  // parent's reps, each as set_type='drop'. Uses the existing log-set
+  // endpoint three times; the server numbers each set.
+  const handleDropSets = async () => {
+    if (!dropParentSet || dropSaving) return;
+    const dropWeight = Math.round(dropParentSet.weight * 0.8 * 10) / 10;
+    const token = localStorage.getItem('ripfit_token');
+    setDropSaving(true);
+    try {
+      const savedSets = [];
+      for (let i = 0; i < 3; i++) {
+        const res = await fetch(`${API_BASE}/workouts/${workout.workout.id}/sets`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+          body: JSON.stringify({
+            workout_exercise_id: currentExercise.id,
+            reps_completed: dropParentSet.reps,
+            weight_used: dropWeight,
+            set_type: 'drop'
+          })
+        });
+        if (res.status === 409) { workoutClosedElsewhere(); return; }
+        if (!res.ok) { alert('Failed to log drop sets'); return; }
+        const saved = await res.json().catch(() => ({}));
+        savedSets.push({
+          id: saved.id,
+          set_number: saved.set_number,
+          reps_completed: dropParentSet.reps,
+          weight_used: dropWeight,
+          rpe: null,
+          set_type: 'drop'
+        });
+      }
+      const updated = [...exercises];
+      if (!updated[currentExerciseIdx].logged_sets) updated[currentExerciseIdx].logged_sets = [];
+      updated[currentExerciseIdx].logged_sets.push(...savedSets);
+      setActiveWorkout({ ...workout, exercises: updated });
+    } finally {
+      setDropSaving(false);
     }
   };
 
@@ -3072,6 +3145,7 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
           onCooldownOverrideChange={setCooldownOverride}
           timerOpen={timerOpen || blockOpen}
           onToggleTimer={() => (blockOpen ? setBlockOpen(false) : setTimerOpen(o => !o))}
+          userRestDefault={prefs.rest_default_seconds}
         />
 
         {currentExercise.category === 'Cardio' ? (
@@ -3101,19 +3175,44 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
             }}
           >
             <h4>Log Set {loggedSets.length + 1}</h4>
+            {/* Phase 3-1: set-type chips. The selected type is sent with the
+                logged set and resets to Normal after logging. */}
+            <div className="set-type-chips" role="group" aria-label="Set type">
+              {[['normal', 'Normal'], ['warmup', 'Warm-up'], ['drop', 'Drop'], ['failure', 'Failure']].map(([v, label]) => (
+                <button key={v} type="button" data-testid={`set-chip-${v}`}
+                  className={`set-type-chip ${setType === v ? 'active' : ''}`}
+                  aria-pressed={setType === v}
+                  onClick={() => setSetType(v)}>{label}</button>
+              ))}
+            </div>
+            {/* Phase 3-1: previous-session values, one tap to copy. */}
+            {prevSetsForGhost.length > 0 && (
+              <div className="prev-sets-row" data-testid="prev-sets-row">
+                <span className="prev-sets-label">Last time:</span>
+                <div className="prev-sets-chips">
+                  {prevSetsForGhost.map((s, i) => (
+                    <button key={i} type="button" data-testid="prev-set-chip"
+                      className="prev-set-chip"
+                      title="Tap to copy into the fields"
+                      onClick={() => setSetForm({ reps: String(s.reps ?? ''), weight: s.weight ? String(s.weight) : '' })}>
+                      {i + 1}: {s.reps} × {s.weight ? `${s.weight} lbs` : 'BW'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="form-row">
               <input
                 type="number" min="0"
                 inputMode="numeric"
-                placeholder="Reps"
+                placeholder={ghostSet?.reps != null ? `Reps (last ${ghostSet.reps})` : 'Reps'}
                 value={setForm.reps}
                 onChange={(e) => setSetForm({...setForm, reps: e.target.value})}
               />
               <input
                 type="number" min="0" step="any"
                 inputMode="decimal"
-               
-                placeholder="Weight (lbs)"
+                placeholder={ghostSet?.weight ? `Weight (last ${ghostSet.weight})` : 'Weight (lbs)'}
                 value={setForm.weight}
                 onChange={(e) => setSetForm({...setForm, weight: e.target.value})}
               />
@@ -3137,6 +3236,14 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
             <div className={`aw-log-row ${logPinned ? 'pinned' : ''}`}>
               <button onClick={handleLogSet} className="log-set-btn">Complete Set</button>
             </div>
+            {/* Phase 3-1: drop-set quick-add — three sets at 80% of the most
+                recent known weight, reps from the set they descend from. */}
+            {dropParentSet && (
+              <button type="button" className="drop-sets-btn" data-testid="drop-sets-btn"
+                onClick={handleDropSets} disabled={dropSaving}>
+                {dropSaving ? 'Adding…' : `+3 drop sets −20% (${Math.round(dropParentSet.weight * 0.8 * 10) / 10} lbs)`}
+              </button>
+            )}
           </div>
         )}
 
@@ -3282,6 +3389,7 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
                   >
                     Set {set.set_number}: {set.reps_completed} reps × {set.weight_used === 0 ? 'BW' : `${set.weight_used} lbs`}
                     {set.rpe && ` @ RPE ${set.rpe}`}
+                    {set.set_type && set.set_type !== 'normal' && ` (${set.set_type})`}
                     {highRPE && ' ⚠️'}
                   </div>
                 );

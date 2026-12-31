@@ -34,7 +34,9 @@ test.describe('smoke', () => {
     const card = page.locator('div').filter({ hasText: name }).filter({ has: page.getByRole('button', { name: 'Start Workout' }) }).last();
     await card.getByRole('button', { name: 'Start Workout' }).click();
 
-    await page.getByPlaceholder('Reps', { exact: true }).fill('5');
+    // Phase 3-1: the Reps placeholder can carry a "last: …" ghost value once
+    // the user has logged this exercise before, so match by prefix.
+    await page.getByPlaceholder(/^Reps/).fill('5');
     await page.getByPlaceholder(/^Weight/).fill('95');
     await page.getByPlaceholder('RPE', { exact: true }).fill('11');
     await page.getByRole('button', { name: 'Complete Set' }).click();

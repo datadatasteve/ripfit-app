@@ -524,6 +524,24 @@ export default function UserPreferencesPage({ onBack }) {
                 disabled={!prefsLoaded}
               />
 
+              {/* Phase 3-1: global fallback for the post-set rest timer when
+                  the routine and the exercise set no cooldown. */}
+              <div className="prefs-field-group">
+                <label htmlFor="pref-rest-default">Rest timer default (seconds)</label>
+                <select
+                  id="pref-rest-default"
+                  className="prefs-select"
+                  value={prefs.rest_default_seconds}
+                  onChange={e => savePref({ rest_default_seconds: Number(e.target.value) })}
+                  disabled={!prefsLoaded}
+                >
+                  {[0, 30, 45, 60, 90, 120, 180, 300, 600].map(s => (
+                    <option key={s} value={s}>{s === 0 ? '0 (no rest)' : `${s} seconds`}{s === 60 ? ' (default)' : ''}</option>
+                  ))}
+                </select>
+                <p className="prefs-hint">How long the rest timer runs after a logged set when the routine and the exercise don't set their own cooldown. The per-exercise override in the workout still wins.</p>
+              </div>
+
               <div className="prefs-field-group">
                 <label htmlFor="pref-age-limit">Auto-cancel and resume window (hours)</label>
                 <select
