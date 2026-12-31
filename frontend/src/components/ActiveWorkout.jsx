@@ -1128,10 +1128,10 @@ export default function ActiveWorkout({ activeWorkout, setActiveWorkout, workout
                   if (parts.length === 0) return null;
                   const targetLabel = a.target.sets
                     ? 'vs last session'
-                    : `target ${a.target.target_sets ?? '?'} × ${formatRepRange(a.target.target_reps_min, a.target.target_reps_max) || '?'}`;
+                    : `target ${a.target.target_sets ?? '?'} × ${formatRepRange(a.target.target_reps_min, a.target.target_reps_max) || '?'}${a.target.target_rpe != null ? ` @ RPE ${a.target.target_rpe}` : ''}`;
                   return (
                     <p className="summary-target-line" data-testid="summary-target-line">
-                      {targetLabel}: {parts.join(' · ')}
+                      {targetLabel}: {parts.join(' · ')}{s.rpe_avg != null ? ` · avg RPE ${s.rpe_avg}` : ''}
                     </p>
                   );
                 })()}
@@ -3223,7 +3223,7 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
                 </span>
                 <span className="aw-superset-name">{ex.exercise_name}</span>
                 <span className="aw-superset-target">
-                  {[target ? `${target} × ${reps || '?'}` : reps, ex.template?.target_weight ? `@ ${parseFloat(ex.template.target_weight)}` : null].filter(Boolean).join(' ')}
+                  {[target ? `${target} × ${reps || '?'}` : reps, ex.template?.target_weight ? `@ ${parseFloat(ex.template.target_weight)}` : null, ex.template?.target_rpe != null ? `@ RPE ${ex.template.target_rpe}` : null].filter(Boolean).join(' ')}
                   <span className="aw-superset-done"> · {done}/{target || '?'}</span>
                 </span>
               </button>
@@ -3300,6 +3300,8 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
             <div className="template-info">
               <strong>Target:</strong> {currentExercise.template.target_sets} sets × {repRangeOf(currentExercise.template)} reps
               {currentExercise.template.target_weight != null && ` @ ${currentExercise.template.target_weight} lbs`}
+              {/* RPE target (migration 035): shown with the other targets. */}
+              {currentExercise.template.target_rpe != null && ` @ RPE ${currentExercise.template.target_rpe}`}
             </div>
           )
         )}

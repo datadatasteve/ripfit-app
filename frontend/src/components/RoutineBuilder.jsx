@@ -24,6 +24,7 @@ function toEditorExercise(ex) {
     target_reps_min: ex.target_reps_min ?? '',
     target_reps_max: ex.target_reps_max ?? '',
     target_weight: ex.target_weight ?? '',
+    target_rpe: ex.target_rpe ?? '',
     cooldown_seconds: ex.cooldown_seconds ?? '',
     role: ex.role ?? null,
     superset_group: ex.superset_group ?? null,
@@ -290,6 +291,17 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
         }
       }
 
+      // RPE target (migration 035): whole number 1–11, or blank. Same range
+      // the DB CHECK and the server validator (V.rpeTarget) enforce.
+      const rpeRaw = String(ex.target_rpe ?? '').trim();
+      if (rpeRaw !== '') {
+        const rpe = Number(rpeRaw);
+        if (!Number.isInteger(rpe) || rpe < 1 || rpe > 11) {
+          setError(`${label}: RPE target must be a whole number from 1 to 11, or left blank.`);
+          return;
+        }
+      }
+
       if (ex.overload_strategy && ex.overload_strategy !== 'none') {
         const wholeOnly = ex.overload_strategy !== 'weight';
         const unit = ex.overload_strategy;
@@ -339,6 +351,7 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
               target_reps_min: repsMin ?? repsMax,
               target_reps_max: repsMax ?? repsMin,
               target_weight: ex.target_weight ? parseFloat(ex.target_weight) : null,
+              target_rpe: String(ex.target_rpe ?? '').trim() !== '' ? parseInt(ex.target_rpe) : null,
               cooldown_seconds: String(ex.cooldown_seconds ?? '').trim() !== '' ? parseInt(ex.cooldown_seconds) : null,
               role: ex.role ?? null,
               superset_group: ex.superset_group ?? null,
@@ -604,6 +617,17 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
                      
                       value={ex.target_weight}
                       onChange={e => updateExerciseField(idx, 'target_weight', e.target.value)}
+                    />
+                  </label>
+                  <label className="rb-target">
+                    <span>RPE</span>
+                    <input
+                      type="number" min="1" max="11"
+                      inputMode="numeric"
+                      placeholder="—"
+                      aria-label={`${ex.name} target RPE`}
+                      value={ex.target_rpe}
+                      onChange={e => updateExerciseField(idx, 'target_rpe', e.target.value)}
                     />
                   </label>
                   <label className="rb-target">

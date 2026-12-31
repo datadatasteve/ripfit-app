@@ -78,4 +78,68 @@ test.describe('degrees-of-failure gaps', () => {
       page.locator('.sc-table td[data-testid^="sc-verdict-"]', { hasText: 'avg' }).first()
     ).toBeVisible();
   });
+
+  test('RPE target: routine stores it, session template carries it, analysis reports it', async ({ request }) => {
+    // Steve's backlog #5 / phase-plan 3-2: programs use RPE 7–8 targets; the
+    // column existed (migration 035) but nothing in the app could set or show
+    // one. This test pins the full chain: routine → start-workout template →
+    // logged set RPEs → post-finish target-analysis.
+    const name = `E2E RPE ${Date.now()}`;
+    const created = await api(request, token, 'POST', '/routines', {
+      name, exercises: [{
+        exercise_id: bench, order_index: 1, target_sets: 3,
+        target_reps_min: 8, target_reps_max: 10, target_rpe: 8,
+      }],
+    });
+    expect(created.exercises?.[0]?.target_rpe ?? null).toBeTruthy();
+
+    const { workout } = await api(request, token, 'POST', `/routines/${created.routine.id}/start-workout`, { workout_date: today() });
+    const active = await api(request, token, 'GET', '/workouts/active');
+    const benchEx = active.exercises.find(e => e.exercise_name === 'Bench Press');
+    expect(benchEx.template.target_rpe).toBe(8);
+
+    // Log two rated sets (7 and 9) plus one unrated → mean 8.0 over rated sets.
+    await api(request, token, 'POST', `/workouts/${workout.id}/sets`, { workout_exercise_id: benchEx.id, reps_completed: 9, weight_used: 135, rpe: 7 });
+    await api(request, token, 'POST', `/workouts/${workout.id}/sets`, { workout_exercise_id: benchEx.id, reps_completed: 8, weight_used: 135, rpe: 9 });
+    await api(request, token, 'POST', `/workouts/${workout.id}/sets`, { workout_exercise_id: benchEx.id, reps_completed: 8, weight_used: 135 });
+    await api(request, token, 'PUT', `/workouts/${workout.id}/finish`, {});
+
+    const analysis = await api(request, token, 'GET', `/workouts/${workout.id}/target-analysis`);
+    const a = analysis.exercises.find(e => e.workout_exercise_id === benchEx.id);
+    expect(a.target.target_rpe).toBe(8);
+    expect(a.summary.rpe_avg).toBe(8);
+  });
+
+  test('UI: builder RPE input validates and the saved routine carries the target', async ({ page, request }) => {
+    await preparePage(page, token);
+    await openApp(page);
+    await goTo(page, 'Exercises');
+
+    await page.getByPlaceholder('Search exercises...').fill('Bench Press');
+    await page.locator('.browser-exercise-row').filter({ hasText: 'Bench Press' }).first().click();
+    await page.getByRole('button', { name: '+ Add to New Routine' }).click();
+
+    const name = `E2E RPE UI ${Date.now()}`;
+    await page.getByPlaceholder(/Routine name/).fill(name);
+
+    const rpeInput = page.getByLabel('Bench Press target RPE');
+    await expect(rpeInput).toBeVisible();
+
+    // Out-of-range is rejected client-side before any save.
+    await rpeInput.fill('12');
+    await page.getByRole('button', { name: 'Save Routine' }).click();
+    await expect(page.locator('.routine-builder-error')).toContainText('1 to 11');
+
+    // Valid value saves; the stored routine carries it.
+    await rpeInput.fill('8');
+    await page.getByRole('button', { name: 'Save Routine' }).click();
+
+    // Find the saved routine through the API (the builder closes on save).
+    const list = await api(request, token, 'GET', '/routines');
+    const routines = list.routines || list;
+    const saved = (Array.isArray(routines) ? routines : []).find(r => r.name === name);
+    expect(saved, 'saved routine not found').toBeTruthy();
+    const detail = await api(request, token, 'GET', `/routines/${saved.id}`);
+    expect(detail.exercises[0].target_rpe).toBe(8);
+  });
 });

@@ -82,7 +82,9 @@ export default function RoutineDetail({ routineId, activeWorkout, onBack, onEdit
                 reps ? `${reps} reps` : null,
               ].filter(Boolean).join(' × ');
               const weight = ex.target_weight ? `@ ${parseFloat(ex.target_weight)}` : '';
-              const targets = [volume, weight].filter(Boolean).join(' ');
+              // RPE target (migration 035): rides with the other targets.
+              const rpe = ex.target_rpe != null ? `@ RPE ${ex.target_rpe}` : '';
+              const targets = [volume, weight, rpe].filter(Boolean).join(' ');
               return (
                 <li key={ex.id} className={`routine-detail-row ${ex.superset_group != null ? 'in-superset' : ''}`}>
                   {sectionHead && (

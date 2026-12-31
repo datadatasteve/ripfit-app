@@ -1173,14 +1173,15 @@ const getTargetAnalysis = async (req, res) => {
 
     const exRes = await pool.query(
       `SELECT we.id, we.exercise_id, we.role,
-              we.target_sets, we.target_reps_min, we.target_reps_max, we.target_weight,
+              we.target_sets, we.target_reps_min, we.target_reps_max, we.target_weight, we.target_rpe,
               e.name AS exercise_name,
               COALESCE((
                 SELECT json_agg(json_build_object(
                          'set_number', ws.set_number,
                          'reps_completed', ws.reps_completed,
                          'weight_used', ws.weight_used,
-                         'set_type', ws.set_type)
+                         'set_type', ws.set_type,
+                         'rpe', ws.rpe)
                        ORDER BY ws.set_number, ws.id)
                 FROM (SELECT * FROM workout_sets WHERE deleted_at IS NULL) ws
                 WHERE ws.workout_exercise_id = we.id
@@ -1200,12 +1201,15 @@ const getTargetAnalysis = async (req, res) => {
       let target = null;
       let prevSets = null;
       if (source === 'stored') {
-        if (ex.target_sets != null || ex.target_reps_min != null || ex.target_reps_max != null || ex.target_weight != null) {
+        if (ex.target_sets != null || ex.target_reps_min != null || ex.target_reps_max != null || ex.target_weight != null || ex.target_rpe != null) {
           target = {
             target_sets: ex.target_sets,
             target_reps_min: ex.target_reps_min,
             target_reps_max: ex.target_reps_max,
             target_weight: ex.target_weight != null ? parseFloat(ex.target_weight) : null,
+            // Phase 4-3 follow-on: RPE target (migration 035) rides along so
+            // the post-finish line can show "… @ RPE 8".
+            target_rpe: ex.target_rpe ?? null,
           };
         }
       } else {
@@ -1266,6 +1270,13 @@ const getTargetAnalysis = async (req, res) => {
       if (summary.target_sets != null) {
         summary.unlogged = Math.max(0, summary.target_sets - summary.logged);
       }
+      // Phase 4-3 follow-on: mean RPE across the logged sets that carried one
+      // (normal or user-classified — it's descriptive, not judged). Null when
+      // nothing was rated, so the post-finish line stays neutral.
+      const rpes = ex.logged_sets.map(st => st.rpe).filter(r => r != null);
+      summary.rpe_avg = rpes.length
+        ? Math.round((rpes.reduce((a, r) => a + Number(r), 0) / rpes.length) * 10) / 10
+        : null;
       out.push({
         workout_exercise_id: ex.id,
         exercise_id: ex.exercise_id,
