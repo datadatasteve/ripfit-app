@@ -1895,3 +1895,24 @@
   font-weight: var(--font-weight-semibold);
   cursor: pointer;
 }
+
+/* Phase 2-2: "muscles" entry point on the add-exercise set-targets step. */
+.aw-muscles-toggle {
+  margin: var(--space-xs, 4px) 0;
+  padding: 6px 12px;
+  background: transparent;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  font-weight: var(--font-weight-semibold);
+  cursor: pointer;
+}
+
+.aw-muscles-panel {
+  margin: var(--space-sm, 8px) 0;
+  padding: var(--space-sm, 8px);
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
+  background: var(--bg-secondary);
+}

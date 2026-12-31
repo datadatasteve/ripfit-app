@@ -8,6 +8,7 @@ import './ProfileMenu.css';
 import { useState, useEffect, useRef } from 'react';
 import ProfileCircle from './ProfileCircle';
 import { useTheme } from '../contexts/ThemeContext';
+import { CREDIT } from 'muscle-map';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 
@@ -47,6 +48,10 @@ export default function ProfileMenu({ onLogout, onOpenPrefs, onOpenAdmin }) {
   const [picMsg, setPicMsg] = useState('');
   const fileInputRef = useRef(null);
 
+  // Phase 2-2: Credits page data (exercise sources + the muscle-map credit).
+  const [credits, setCredits] = useState(null);
+  const [creditsError, setCreditsError] = useState('');
+
   // Fetch on mount so profile picture shows immediately without opening dropdown
   useEffect(() => {
     fetchProfile();
@@ -55,6 +60,15 @@ export default function ProfileMenu({ onLogout, onOpenPrefs, onOpenAdmin }) {
   useEffect(() => {
     if (open && !user) fetchProfile();
   }, [open]);
+
+  // Phase 2-2: load credits once when the panel opens.
+  useEffect(() => {
+    if (panel !== 'credits' || credits || creditsError) return;
+    fetch(`${API_BASE}/workouts/exercises/credits`)
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('Failed to load'))))
+      .then(d => setCredits(d.sources || []))
+      .catch(() => setCreditsError('Could not load credits.'));
+  }, [panel, credits, creditsError]);
 
   // Close on outside click
   useEffect(() => {
@@ -281,8 +295,42 @@ export default function ProfileMenu({ onLogout, onOpenPrefs, onOpenAdmin }) {
                 </li>
               )}
               <li onClick={() => { setOpen(false); onOpenPrefs && onOpenPrefs(); }}>Settings &amp; Preferences</li>
+              <li onClick={() => setPanel('credits')}>Credits</li>
               <li className="profile-dropdown-logout" onClick={onLogout}>Log Out</li>
             </ul>
+          )}
+
+          {/* Phase 2-2: Credits — every exercise-data source and the muscle-map artwork credit. */}
+          {panel === 'credits' && (
+            <div className="profile-panel" data-testid="credits-panel">
+              <button className="profile-panel-back" onClick={() => setPanel(null)}>← Back</button>
+              <h3>Credits</h3>
+              {creditsError ? (
+                <p className="profile-loading">{creditsError}</p>
+              ) : !credits ? (
+                <p className="profile-loading">Loading…</p>
+              ) : (
+                <>
+                  <h4>Exercise data</h4>
+                  {credits.length === 0 && <p className="profile-loading">No sources recorded yet.</p>}
+                  <ul className="credits-list">
+                    {credits.map((s, i) => (
+                      <li key={i}>
+                        {s.source_url
+                          ? <a href={s.source_url} target="_blank" rel="noreferrer">{s.source_name}</a>
+                          : <strong>{s.source_name}</strong>}
+                        {s.source_license ? <> — {s.source_license}</> : null}
+                        {s.source_author ? <> · {s.source_author}</> : null}
+                        <span className="credits-count"> · {s.exercise_count} exercises</span>
+                        {s.attribution_text ? <div className="credits-attribution">{s.attribution_text}</div> : null}
+                      </li>
+                    ))}
+                  </ul>
+                  <h4>Muscle map</h4>
+                  <p className="credits-attribution">{CREDIT}</p>
+                </>
+              )}
+            </div>
           )}
 
           {/* Legacy panels removed — preferences now live on their own page */}

@@ -599,6 +599,7 @@
 
 /* ── Coverage tables (Phase 2-1) ───────────────────────────────────────── */
 .cov-toolbar { flex-wrap: wrap; gap: var(--space-sm, 8px); }
+.cov-review-label { font-size: var(--font-size-sm, 13px); color: var(--text-secondary); align-self: center; }
 .cov-search { flex: 1 1 180px; display: flex; }
 .cov-sub { color: var(--text-secondary); font-size: 0.8rem; font-weight: normal; }
 .cov-edit { display: flex; flex-direction: column; gap: var(--space-sm, 8px); }

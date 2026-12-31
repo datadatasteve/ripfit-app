@@ -1,6 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import RoutineBuilder from './RoutineBuilder';
 import RoutineDetail from './RoutineDetail';
+import MuscleDiagram from './MuscleDiagram';
 import { formatRepRange, repRangeOf, judgeReps, supersetLabel } from '../utils/repRange';
 import CardioWorkout from './CardioWorkout';
 import ProgramsHub from './ProgramsHub';
@@ -3887,6 +3888,12 @@ function AddExerciseModal({ onAdd, onClose }) {
   const [equipmentFilter, setEquipmentFilter] = useState('');
   const [showMuscleFilters, setShowMuscleFilters] = useState(false);
   const [showEquipmentFilters, setShowEquipmentFilters] = useState(false);
+  // Phase 2-2: tappable "muscles" entry point on the set-targets step — the
+  // owner had never seen the muscle diagram before, so the workout log screen
+  // gets a one-tap inline view (fetches the exercise's muscle data on open).
+  const [muscleOpen, setMuscleOpen] = useState(false);
+  const [muscleData, setMuscleData] = useState(null);
+  const [muscleErr, setMuscleErr] = useState('');
 
   const token = localStorage.getItem('ripfit_token');
 
@@ -3952,6 +3959,20 @@ function AddExerciseModal({ onAdd, onClose }) {
 
   const handleSelectExercise = (exercise) => {
     setSelectedExercise(exercise);
+    setMuscleOpen(false); setMuscleData(null); setMuscleErr('');
+  };
+
+  const toggleMuscles = async () => {
+    if (muscleOpen) { setMuscleOpen(false); return; }
+    setMuscleOpen(true);
+    if (muscleData || muscleErr) return;
+    try {
+      const res = await fetch(`${API_BASE}/workouts/exercises/${selectedExercise.id}`);
+      if (!res.ok) throw new Error('Could not load muscles');
+      setMuscleData(await res.json());
+    } catch {
+      setMuscleErr('Could not load muscle data.');
+    }
   };
 
   const handleAddExercise = () => {
@@ -4027,6 +4048,21 @@ function AddExerciseModal({ onAdd, onClose }) {
           <>
             <h3>Set Targets (Optional)</h3>
             <p><strong>{selectedExercise.name}</strong></p>
+            <button
+              type="button"
+              className="aw-muscles-toggle"
+              data-testid="aw-muscles-toggle"
+              onClick={toggleMuscles}
+            >
+              Muscles {muscleOpen ? '▴' : '▸'}
+            </button>
+            {muscleOpen && (
+              <div className="aw-muscles-panel" data-testid="aw-muscles-panel">
+                {muscleErr ? <p className="exm-error">{muscleErr}</p>
+                  : !muscleData ? <p className="admin-loading">Loading…</p>
+                  : <MuscleDiagram primary={muscleData.muscles_primary} secondary={muscleData.muscles_secondary} exerciseName={muscleData.name} />}
+              </div>
+            )}
             <div className="target-form">
               {selectedExercise.category === 'Cardio' ? (
                 <>

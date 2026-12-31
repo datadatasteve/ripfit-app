@@ -54,3 +54,10 @@
   font-size: var(--font-size-sm);
   color: var(--text-tertiary);
 }
+
+.muscle-diagram-credit {
+  margin-top: var(--space-sm);
+  text-align: center;
+  font-size: var(--font-size-xs);
+  color: var(--text-tertiary);
+}

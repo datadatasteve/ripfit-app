@@ -1090,11 +1090,32 @@ function CoverageRow({ ex, kind, onSaved }) {
     setSaving(false);
   }
 
+  // Phase 2-2: one-tap approval for draft entries.
+  async function approve() {
+    setSaving(true); setErr(''); setMsg('');
+    try {
+      const res = await fetch(`${API_BASE}/admin/coverage/exercises/${ex.id}`, {
+        method: 'PATCH', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({ review_status: 'reviewed' }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Save failed');
+      setMsg('Marked reviewed'); onSaved(data.exercise);
+    } catch (e) { setErr(e.message); }
+    setSaving(false);
+  }
+
   const status = kind === 'video' ? ex.has_video : ex.has_muscles;
   return (
     <>
       <tr className="cov-row" data-testid={`cov-row-${ex.id}`}>
-        <td><strong>{ex.name}</strong><div className="cov-sub">{ex.category}{ex.subcategory ? ` › ${ex.subcategory}` : ''} · {ex.equipment_type || '—'}</div></td>
+        <td>
+          <strong>{ex.name}</strong>{' '}
+          <span className={`admin-badge ${ex.review_status === 'draft' ? 'admin-badge-red' : ''}`} data-testid={`cov-review-${ex.id}`}>
+            {ex.review_status === 'draft' ? 'Draft' : 'Reviewed'}
+          </span>
+          <div className="cov-sub">{ex.category}{ex.subcategory ? ` › ${ex.subcategory}` : ''} · {ex.equipment_type || '—'}</div>
+        </td>
         <td>
           <span className={`admin-badge ${status ? '' : 'admin-badge-red'}`}>{status ? 'Yes' : 'No'}</span>
         </td>
@@ -1105,6 +1126,9 @@ function CoverageRow({ ex, kind, onSaved }) {
         </td>
         <td>
           <button className="admin-action-btn" onClick={() => { setOpen(o => !o); setErr(''); setMsg(''); }}>{open ? 'Close' : 'Edit'}</button>
+          {ex.review_status === 'draft' && (
+            <button className="admin-action-btn" onClick={approve} disabled={saving}>Mark reviewed</button>
+          )}
           {msg && <span className="exm-action-msg"> {msg}</span>}
         </td>
       </tr>
@@ -1137,16 +1161,18 @@ function CoverageRow({ ex, kind, onSaved }) {
 
 function CoverageTable({ kind }) {
   const [has, setHas] = useState('without');
+  const [review, setReview] = useState('all'); // Phase 2-2: all | draft | reviewed
   const [q, setQ] = useState('');
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [data, setData] = useState(null);
   const [error, setError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0); // Phase 2-2: refetch after status changes under an active filter
   const PAGE = 25;
 
   useEffect(() => {
     let live = true;
-    const qs = new URLSearchParams({ coverage: kind, has, page: String(page), page_size: String(PAGE) });
+    const qs = new URLSearchParams({ coverage: kind, has, review, page: String(page), page_size: String(PAGE) });
     if (search) qs.set('q', search);
     setError('');
     fetch(`${API_BASE}/admin/coverage/exercises?${qs}`, { headers: { Authorization: `Bearer ${token()}` } })
@@ -1154,9 +1180,13 @@ function CoverageTable({ kind }) {
       .then(d => { if (live) setData(d); })
       .catch(e => { if (live) setError(e.message); });
     return () => { live = false; };
-  }, [kind, has, page, search]);
+  }, [kind, has, review, page, search, reloadKey]);
 
-  const onSaved = (updated) => setData(d => ({ ...d, exercises: d.exercises.map(e => (e.id === updated.id ? { ...e, ...updated } : e)) }));
+  const onSaved = (updated) => {
+    // Under a draft/reviewed filter, a status change removes the row from view — refetch.
+    if (review !== 'all' && updated.review_status !== review) { setReloadKey(k => k + 1); return; }
+    setData(d => ({ ...d, exercises: d.exercises.map(e => (e.id === updated.id ? { ...e, ...updated } : e)) }));
+  };
   const pages = data ? Math.max(1, Math.ceil(data.total / PAGE)) : 1;
   const label = kind === 'video' ? 'video' : 'muscle mapping';
 
@@ -1172,6 +1202,14 @@ function CoverageTable({ kind }) {
         <form onSubmit={e => { e.preventDefault(); setSearch(q.trim()); setPage(1); }} className="cov-search">
           <input className="exm-search" type="search" placeholder="Search name" value={q} onChange={e => setQ(e.target.value)} aria-label={`Search ${label} table`} />
         </form>
+      </div>
+      <div className="exm-toolbar cov-toolbar" data-testid={`cov-review-${kind}`}>
+        <span className="cov-review-label">Review:</span>
+        {[['all', 'Any'], ['draft', 'Draft'], ['reviewed', 'Reviewed']].map(([v, l]) => (
+          <button key={v} className={`admin-filter-btn ${review === v ? 'active' : ''}`} onClick={() => { setReview(v); setPage(1); }}>
+            {l}
+          </button>
+        ))}
       </div>
       {error && <p className="exm-error">{error}</p>}
       {!data ? <p className="admin-loading">Loading…</p> : (

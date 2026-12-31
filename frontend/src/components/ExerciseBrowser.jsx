@@ -707,6 +707,12 @@ export default function ExerciseBrowser({ activeWorkout, setActiveWorkout }) {
               />
             </div>
 
+            {(selectedExercise.source_name || selectedExercise.attribution_text) && (
+              <p className="detail-attribution" data-testid="detail-attribution">
+                {selectedExercise.attribution_text || `Data: ${selectedExercise.source_name}${selectedExercise.source_license ? ` (${selectedExercise.source_license})` : ''}`}
+              </p>
+            )}
+
             {(selectedExercise.video_url_male || selectedExercise.video_url_female) && (
               <div className="detail-section" data-testid="detail-video">
                 <h4>Demonstration</h4>

@@ -79,6 +79,8 @@ test.describe('cardio display', () => {
     await openApp(page);
     await goTo(page, 'Stats');
     await page.getByRole('button', { name: 'Cardio', exact: true }).click();
+    // Wait for the summary table to render before reading its headers.
+    await expect(page.locator('table.sc-table', { hasText: 'Avg Distance' }).first()).toBeVisible();
     const row = page.locator('table.sc-table tr', { hasText: 'Treadmill' }).first();
     const header = await page.locator('table.sc-table', { hasText: 'Avg Distance' }).locator('th').allTextContents();
     const col = header.indexOf('Avg Distance');

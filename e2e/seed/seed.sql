@@ -32,3 +32,33 @@ ON CONFLICT DO NOTHING;
 UPDATE users SET is_admin = TRUE WHERE email = 'e2e-admin@ripfit.test';
 -- The video-button preference starts hidden for the e2e user on every run.
 UPDATE users SET exercise_video_visible = FALSE, exercise_video_demo = 'male' WHERE email = 'e2e@ripfit.test';
+
+-- Phase 2-2: e2e exercise fixtures. helpers.js exerciseId() looks up exercises
+-- by exact name; "Bench Press" and "Overhead Press" are not in the yuhonas
+-- dataset, so the suite needs them locally. Idempotent. Bench Press carries
+-- the alias, equipment and muscle data the exercise-detail test expects.
+INSERT INTO exercises (name, description, category, equipment_type,
+                       muscles_primary, muscles_secondary, instructions)
+SELECT 'Bench Press',
+       'Lie on a flat bench, lower the bar to mid-chest, then press it back up.',
+       'Chest', 'Barbell',
+       ARRAY['chest'], ARRAY['triceps'],
+       ARRAY['Lie flat on a bench, grip the bar slightly wider than shoulders.',
+             'Lower the bar to mid-chest with control.',
+             'Press the bar back up until arms are extended.']
+WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name = 'Bench Press');
+
+INSERT INTO exercise_aliases (exercise_id, alias)
+SELECT id, 'Flat bench press' FROM exercises WHERE name = 'Bench Press'
+  AND NOT EXISTS (SELECT 1 FROM exercise_aliases ea WHERE ea.exercise_id = exercises.id AND ea.alias = 'Flat bench press');
+
+INSERT INTO exercises (name, description, category, equipment_type,
+                       muscles_primary, muscles_secondary, instructions)
+SELECT 'Overhead Press',
+       'Press the bar from the shoulders to overhead while standing.',
+       'Shoulders', 'Barbell',
+       ARRAY['front-deltoids'], ARRAY['triceps'],
+       ARRAY['Hold the bar at shoulder height, palms facing forward.',
+             'Brace the core and press the bar overhead.',
+             'Lower with control back to the shoulders.']
+WHERE NOT EXISTS (SELECT 1 FROM exercises WHERE name = 'Overhead Press');
