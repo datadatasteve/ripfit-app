@@ -468,13 +468,15 @@ export default function ExerciseBrowser({ activeWorkout, setActiveWorkout }) {
       </div>
 
       {/* ---- RIGHT DETAIL PANEL (bottom sheet on mobile) ---- */}
-      {selectedExercise && (
+      {/* The backdrop belongs to the detail sheet; while the routine builder
+          layer covers the screen it must not dim or swallow taps. */}
+      {selectedExercise && !showRoutineBuilder && (
         <div className="browser-sheet-overlay" onClick={closeDetail} />
       )}
 
       {/* stopPropagation keeps taps inside the sheet from ever reaching the overlay */}
       <div
-        className={`browser-detail ${selectedExercise ? 'sheet-open' : ''}`}
+        className={`browser-detail ${selectedExercise && !showRoutineBuilder ? 'sheet-open' : ''}`}
         onClick={e => e.stopPropagation()}
       >
         {detailLoading && <p className="browser-status">Loading...</p>}

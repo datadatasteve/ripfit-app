@@ -501,11 +501,19 @@ const deleteMeal = async (req, res) => {
   const user_id = req.user.userId;
   const { mealId } = req.params;
   try {
-    const result = await pool.query(
-      'DELETE FROM meals WHERE id = $1 AND user_id = $2 RETURNING id',
+    // Capture the meal's day first: deleting the meal cascades to meal_foods,
+    // and the (guarded, migration 046) summary trigger can no longer resolve
+    // the meal row — so the daily summary is recalculated here explicitly.
+    const mealRes = await pool.query(
+      'SELECT meal_date FROM meals WHERE id = $1 AND user_id = $2',
       [mealId, user_id]
     );
-    if (result.rows.length === 0) return res.status(404).json({ error: 'Meal not found' });
+    if (mealRes.rows.length === 0) return res.status(404).json({ error: 'Meal not found' });
+    const { meal_date } = mealRes.rows[0];
+
+    await pool.query('DELETE FROM meals WHERE id = $1 AND user_id = $2', [mealId, user_id]);
+    await pool.query('SELECT recalculate_daily_nutrition($1, $2)', [user_id, meal_date]);
+
     res.json({ ok: true });
   } catch (err) {
     console.error('deleteMeal error:', err);

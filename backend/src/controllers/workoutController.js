@@ -337,6 +337,18 @@ const getExerciseById = async (req, res) => {
 
     const exercise = result.rows[0];
 
+    // Carry-over from results-3-1: direct by-id lookups used to return draft
+    // exercises even to non-admins. Same rule as search/browse now — only
+    // admins resolve drafts by id; everyone else gets a plain 404.
+    if (exercise.review_status !== 'reviewed') {
+      let isAdmin = false;
+      if (user_id) {
+        const adminCheck = await pool.query('SELECT is_admin FROM users WHERE id = $1', [user_id]);
+        isAdmin = !!adminCheck.rows[0]?.is_admin;
+      }
+      if (!isAdmin) return res.status(404).json({ error: 'Exercise not found' });
+    }
+
     // Routine count for this user
     let routineCount = 0;
     if (user_id) {

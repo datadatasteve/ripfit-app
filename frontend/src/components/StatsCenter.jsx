@@ -158,7 +158,22 @@ function fmtDuration(s) {
   return `${sec}s`;
 }
 
+/**
+ * "2 hit · 1 missed · 1 exceeded" for one session's target verdicts
+ * (statsController.getExerciseStats, Steve 12/31/26: trends tied into the
+ * stats center). null when the session had no judged sets.
+ */
+function verdictText(v) {
+  if (!v) return null;
+  const parts = [];
+  if (v.hit) parts.push(`${v.hit} hit`);
+  if (v.missed) parts.push(`${v.missed} missed`);
+  if (v.exceeded) parts.push(`${v.exceeded} exceeded`);
+  return parts.length ? parts.join(' · ') : null;
+}
+
 function fmtDate(d, includeYear = false) {
+
   if (!d) return '';
   // Dates from the DB arrive as either:
   //   '2026-07-31'                  — bare date string (workout_date column)
@@ -863,6 +878,10 @@ function StrengthTab({ programId }) {
           <StatCard label="Max Reps" value={exData.bests.max_reps ?? '—'} />
           <StatCard label="Sessions" value={exData.bests.total_sessions ?? '—'} />
           <StatCard label="Total Sets" value={exData.bests.total_sets ?? '—'} />
+          <StatCard
+            label="Sets vs Target"
+            value={exData.target_summary?.judged ? `${exData.target_summary.hit}/${exData.target_summary.judged} hit` : '—'}
+          />
         </div>
 
         <Section
@@ -924,7 +943,7 @@ function StrengthTab({ programId }) {
           <div className="sc-table-wrapper">
             <table className="sc-table">
               <thead>
-                <tr><th>Date</th><th>Sets</th><th>Target Reps</th><th>Reps Logged</th><th>Avg Reps</th><th>Max Weight</th><th>Volume</th><th>Est. 1RM</th></tr>
+                <tr><th>Date</th><th>Sets</th><th>Target Reps</th><th>vs Target</th><th>Reps Logged</th><th>Avg Reps</th><th>Max Weight</th><th>Volume</th><th>Est. 1RM</th></tr>
               </thead>
               <tbody>
                 {exData.per_session.map((s, i) => (
@@ -932,6 +951,7 @@ function StrengthTab({ programId }) {
                     <td>{fmtDate(s.workout_date)}</td>
                     <td>{s.sets}</td>
                     <td>{formatRepRange(s.target_reps_min, s.target_reps_max) || '—'}</td>
+                    <td data-testid={`sc-verdict-${i}`}>{verdictText(s.verdicts) || '—'}</td>
                     <td>{formatRepRange(s.min_reps, s.max_reps) || '—'}</td>
                     <td>{s.avg_reps}</td>
                     <td>{s.max_weight} lbs</td>
@@ -1549,6 +1569,10 @@ function RecordsTab({ programId }) {
           <StatCard label="Max Reps" value={exData.bests.max_reps ?? '—'} />
           <StatCard label="Sessions" value={exData.bests.total_sessions ?? '—'} />
           <StatCard label="Total Sets" value={exData.bests.total_sets ?? '—'} />
+          <StatCard
+            label="Sets vs Target"
+            value={exData.target_summary?.judged ? `${exData.target_summary.hit}/${exData.target_summary.judged} hit` : '—'}
+          />
         </div>
 
         <Section
@@ -1604,13 +1628,14 @@ function RecordsTab({ programId }) {
         <Section title="Session Log">
           <div className="sc-table-wrapper">
             <table className="sc-table">
-              <thead><tr><th>Date</th><th>Sets</th><th>Avg Reps</th><th>Max Weight</th><th>Volume</th><th>Est. 1RM</th></tr></thead>
+              <thead><tr><th>Date</th><th>Sets</th><th>Avg Reps</th><th>vs Target</th><th>Max Weight</th><th>Volume</th><th>Est. 1RM</th></tr></thead>
               <tbody>
                 {exData.per_session.map((s, i) => (
                   <tr key={i}>
                     <td>{fmtDate(s.workout_date)}</td>
                     <td>{s.sets}</td>
                     <td>{s.avg_reps}</td>
+                    <td>{verdictText(s.verdicts) || '—'}</td>
                     <td>{s.max_weight} lbs</td>
                     <td>{s.volume?.toLocaleString()}</td>
                     <td>{s.est_1rm}</td>

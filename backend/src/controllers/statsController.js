@@ -698,6 +698,10 @@ async function getExerciseStats(req, res) {
         ws.reps_completed,
         ws.weight_used,
         ws.rpe,
+        ws.set_type,
+        we.role AS exercise_role,
+        we.target_reps_min,
+        we.target_reps_max,
         w.workout_date,
         w.id AS workout_id,
         w.start_time,
@@ -708,6 +712,34 @@ async function getExerciseStats(req, res) {
       WHERE w.user_id = $1 AND we.exercise_id = $2 AND w.status = 'completed'
       ORDER BY w.start_time, ws.set_number
     `, [userId, id]);
+
+    // Steve 12/31/26 ("trends need tied into stats center"): the post-finish
+    // target comparison (migration 045) now feeds the stats center too.
+    // Same rules as the workout target-analysis: verdicts only for 'normal'
+    // sets (a user-classified set keeps its own type), warm-up / cool-down
+    // rows excluded, words are hit / missed / exceeded. Stored targets only —
+    // the per-session target range comes off the session's own row.
+    const judgeTarget = (reps, min, max) => {
+      const lo = min ?? max;
+      const hi = max ?? lo;
+      if (lo == null || reps == null) return null;
+      if (reps < lo) return 'missed';
+      if (reps > hi) return 'exceeded';
+      return 'hit';
+    };
+    const sessionVerdicts = new Map();
+    const targetSummary = { hit: 0, missed: 0, exceeded: 0, judged: 0 };
+    for (const s of allSets.rows) {
+      if (s.exercise_role === 'warmup' || s.exercise_role === 'cooldown') continue;
+      if (s.set_type !== 'normal') continue;
+      const verdict = judgeTarget(s.reps_completed, s.target_reps_min, s.target_reps_max);
+      if (!verdict) continue;
+      targetSummary[verdict] += 1;
+      targetSummary.judged += 1;
+      const agg = sessionVerdicts.get(s.workout_id) || { hit: 0, missed: 0, exceeded: 0 };
+      agg[verdict] += 1;
+      sessionVerdicts.set(s.workout_id, agg);
+    }
 
     // Per-session aggregates
     const perSession = await pool.query(`
@@ -751,11 +783,18 @@ async function getExerciseStats(req, res) {
       WHERE w.user_id = $1 AND we.exercise_id = $2 AND w.status = 'completed'
     `, [userId, id]);
 
+    // Attach the per-session target verdicts (computed above) to the
+    // per-session aggregates, keyed by workout id.
+    for (const row of perSession.rows) {
+      row.verdicts = sessionVerdicts.get(row.workout_id) || null;
+    }
+
     res.json({
       exercise: exInfo.rows[0],
       bests: bests.rows[0],
       per_session: perSession.rows,
       all_sets: allSets.rows,
+      target_summary: targetSummary,
     });
   } catch (err) {
     console.error('getExerciseStats error:', err);

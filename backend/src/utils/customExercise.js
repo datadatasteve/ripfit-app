@@ -10,7 +10,9 @@ async function findOrCreateExerciseByName(db, name, userId, { category = null, e
   const existing = await db.query(
     `SELECT id, name, category, equipment_type, source
      FROM exercises WHERE LOWER(name) = LOWER($1)
-     ORDER BY id LIMIT 1`,
+     -- Prefer a reviewed exercise over a draft with the same name, so
+     -- find-or-create never newly resolves to unreviewed content.
+     ORDER BY (review_status = 'reviewed') DESC, id LIMIT 1`,
     [name]
   );
   if (existing.rows.length > 0) return { ...existing.rows[0], created: false };

@@ -2,6 +2,9 @@ import { useState, useEffect } from 'react';
 import { formatTempo } from './RoutineExerciseExtras';
 import { repRangeOf, supersetLabel } from '../utils/repRange';
 import './RoutineDetail.css';
+// Shared role-badge / section-head styles live in RoutineBuilder.css; import
+// here too so the detail view never depends on builder load order.
+import './RoutineBuilder.css';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 
@@ -65,9 +68,14 @@ export default function RoutineDetail({ routineId, activeWorkout, onBack, onEdit
           )}
 
           <ol className="routine-detail-list">
-            {routine.exercises.map(ex => {
+            {routine.exercises.map((ex, idx) => {
               const reps = repRangeOf(ex);
               const tempo = formatTempo(ex.tempo_eccentric, ex.tempo_pause, ex.tempo_concentric);
+              // Bracket tagged runs (Steve 12/31/26): a section header above
+              // the first row of each contiguous warm-up / cool-down block.
+              const sectionHead = ex.role && routine.exercises[idx - 1]?.role !== ex.role
+                ? (ex.role === 'warmup' ? 'Warm-up' : 'Cool-down')
+                : null;
               // "3 sets × 10–12 reps @ 135"
               const volume = [
                 ex.target_sets ? `${ex.target_sets} sets` : null,
@@ -77,6 +85,11 @@ export default function RoutineDetail({ routineId, activeWorkout, onBack, onEdit
               const targets = [volume, weight].filter(Boolean).join(' ');
               return (
                 <li key={ex.id} className={`routine-detail-row ${ex.superset_group != null ? 'in-superset' : ''}`}>
+                  {sectionHead && (
+                    <div className={`rb-section-head rb-section-${ex.role}`} data-testid={`rd-section-${ex.role}`}>
+                      {sectionHead}
+                    </div>
+                  )}
                   <div className="routine-detail-name">
                     {ex.superset_group != null && <span className="ss-badge">{supersetLabel(ex.superset_group)}</span>}
                     {ex.role === 'warmup' && <span className="role-badge role-warmup">Warm-up</span>}

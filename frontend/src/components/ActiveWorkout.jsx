@@ -4310,7 +4310,9 @@ function AddExerciseModal({ onAdd, onClose }) {
     setMuscleOpen(true);
     if (muscleData || muscleErr) return;
     try {
-      const res = await fetch(`${API_BASE}/workouts/exercises/${selectedExercise.id}`);
+      const res = await fetch(`${API_BASE}/workouts/exercises/${selectedExercise.id}`, {
+        headers: { Authorization: `Bearer ${localStorage.getItem('ripfit_token')}` },
+      });
       if (!res.ok) throw new Error('Could not load muscles');
       setMuscleData(await res.json());
     } catch {

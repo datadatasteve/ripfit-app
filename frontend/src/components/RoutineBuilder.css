@@ -171,6 +171,49 @@
   color: #1f2937;
 }
 
+/* Warm-up / cool-down section brackets (Steve 12/31/26): a header above the
+   first row of each contiguous tagged block, in the builder and detail. */
+.rb-section-head {
+  margin: var(--space-sm) 0 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-semibold);
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.rb-section-head.rb-section-warmup {
+  background: rgba(245, 158, 11, 0.15);
+  border-left: 3px solid #f59e0b;
+  color: var(--text-primary);
+}
+
+.rb-section-head.rb-section-cooldown {
+  background: rgba(56, 189, 248, 0.15);
+  border-left: 3px solid #38bdf8;
+  color: var(--text-primary);
+}
+
+/* "Add as: Warm-up / Cool-down" toggle row in the picker. */
+.rb-add-role-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  margin-bottom: var(--space-sm);
+}
+
+.rb-add-role-label {
+  font-size: var(--font-size-sm);
+  color: var(--text-secondary);
+}
+
+.rb-add-role-row .rb-ss-btn.is-active {
+  border-color: var(--color-primary);
+  color: var(--color-primary);
+  font-weight: var(--font-weight-semibold);
+}
+
 .rb-role-select {
   margin-top: 4px;
   padding: 2px 6px;

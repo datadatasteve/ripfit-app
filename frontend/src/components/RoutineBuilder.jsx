@@ -77,6 +77,10 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
   // Superset multi-select: keys of the rows currently selected.
   const [selectMode, setSelectMode] = useState(false);
   const [selectedKeys, setSelectedKeys] = useState(() => new Set());
+  // Steve 12/31/26 (warm-up sections): when set, exercises added from the
+  // picker are tagged warm-up / cool-down as they land, so a whole section
+  // can be entered in one go. Sticky until toggled off or switched.
+  const [addRole, setAddRole] = useState(null);
 
   const token = localStorage.getItem('ripfit_token');
 
@@ -158,7 +162,7 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
   const addExercise = (ex) => {
     setExercises(prev => [
       ...prev,
-      toEditorExercise({ exercise_id: ex.id, name: ex.name, category: ex.category }),
+      toEditorExercise({ exercise_id: ex.id, name: ex.name, category: ex.category, role: addRole }),
     ]);
     setSearchResults([]);
     setSearchQuery('');
@@ -384,6 +388,27 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
   const picker = (
     <section className="rb-panel rb-picker" aria-label="Add exercises">
       <h3 className="rb-panel-title">Add exercises</h3>
+      <div className="rb-add-role-row" role="group" aria-label="Tag exercises as added">
+        <span className="rb-add-role-label">Add as:</span>
+        <button
+          type="button"
+          data-testid="rb-add-as-warmup"
+          className={`rb-ss-btn rb-ss-btn-secondary ${addRole === 'warmup' ? 'is-active' : ''}`}
+          aria-pressed={addRole === 'warmup'}
+          onClick={() => setAddRole(addRole === 'warmup' ? null : 'warmup')}
+        >
+          Warm-up
+        </button>
+        <button
+          type="button"
+          data-testid="rb-add-as-cooldown"
+          className={`rb-ss-btn rb-ss-btn-secondary ${addRole === 'cooldown' ? 'is-active' : ''}`}
+          aria-pressed={addRole === 'cooldown'}
+          onClick={() => setAddRole(addRole === 'cooldown' ? null : 'cooldown')}
+        >
+          Cool-down
+        </button>
+      </div>
       <div className="routine-builder-search">
         <input
           type="text"
@@ -484,8 +509,20 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
           handleLabel={ex => `Reorder ${ex.name}`}
           renderItem={(ex, idx, { handle, overlay }) => {
             const selected = selectedKeys.has(ex._key);
+            // Bracket tagged runs (Steve 12/31/26): a section header shows
+            // above the first row of each contiguous warm-up / cool-down
+            // block, so the routine reads as warm-up → main → cool-down.
+            const sectionHead = ex.role && exercises[idx - 1]?.role !== ex.role
+              ? (ex.role === 'warmup' ? 'Warm-up' : 'Cool-down')
+              : null;
             return (
-              <div className={`routine-builder-exercise-row ${ex.superset_group != null ? 'in-superset' : ''} ${selected ? 'is-selected' : ''}`}>
+              <>
+                {sectionHead && (
+                  <div className={`rb-section-head rb-section-${ex.role}`} data-testid={`rb-section-${ex.role}`}>
+                    {sectionHead}
+                  </div>
+                )}
+                <div className={`routine-builder-exercise-row ${ex.superset_group != null ? 'in-superset' : ''} ${selected ? 'is-selected' : ''}`}>
                 <div className="routine-builder-exercise-main">
                   {selectMode ? (
                     <input
@@ -593,7 +630,8 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
                     <OverloadEditor exercise={ex} onChange={patch => updateExercise(idx, patch)} />
                   </div>
                 )}
-              </div>
+                </div>
+              </>
             );
           }}
         />
