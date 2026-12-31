@@ -1,0 +1,174 @@
+/* WorkoutCircuits — circuit cards inside an in-progress workout. */
+
+.wc-section {
+  margin: 12px 16px;
+}
+
+.wc-heading {
+  font-size: 0.95em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary, #888);
+  margin: 8px 0 6px;
+}
+
+.wc-card {
+  border: 1px solid var(--border-color, #ddd);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+  background: var(--card-bg, #fff);
+}
+
+.wc-card.completed {
+  border-color: #4caf50;
+}
+
+.wc-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.wc-toggle {
+  background: none;
+  border: none;
+  font-weight: 600;
+  font-size: 1em;
+  cursor: pointer;
+  color: inherit;
+  padding: 0;
+  text-align: left;
+}
+
+.wc-caret {
+  color: var(--text-secondary, #888);
+}
+
+.wc-meta {
+  font-size: 0.8em;
+  color: var(--text-secondary, #888);
+  flex: 1;
+}
+
+.wc-complete {
+  border: 1px solid var(--border-color, #ccc);
+  background: transparent;
+  border-radius: 999px;
+  padding: 4px 14px;
+  font-size: 0.85em;
+  cursor: pointer;
+  color: inherit;
+}
+
+.wc-complete.done {
+  background: #4caf50;
+  border-color: #4caf50;
+  color: #fff;
+}
+
+.wc-notes {
+  font-size: 0.85em;
+  color: var(--text-secondary, #777);
+  margin: 6px 0 0;
+  white-space: pre-wrap;
+}
+
+.wc-body {
+  margin-top: 10px;
+}
+
+/* Completion mode: round chips */
+.wc-rounds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.wc-round {
+  border: 1px solid var(--border-color, #ccc);
+  background: transparent;
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 0.85em;
+  cursor: pointer;
+  color: inherit;
+}
+
+.wc-round.done {
+  background: #4caf50;
+  border-color: #4caf50;
+  color: #fff;
+}
+
+/* Full mode: one row per round, one input group per movement */
+.wc-full-round {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 6px 0;
+  border-top: 1px dashed var(--border-color, #eee);
+}
+
+.wc-full-round:first-child {
+  border-top: none;
+}
+
+.wc-full-round-label {
+  font-weight: 600;
+  font-size: 0.85em;
+  min-width: 26px;
+  padding-top: 8px;
+  color: var(--text-secondary, #888);
+}
+
+.wc-full-moves {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wc-full-move {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.wc-full-move.done .wc-move-name {
+  color: #4caf50;
+}
+
+.wc-move-name {
+  flex: 1;
+  min-width: 140px;
+  font-size: 0.85em;
+}
+
+.wc-full-move input {
+  width: 64px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 6px;
+  font-size: 0.9em;
+  background: var(--input-bg, #fff);
+  color: inherit;
+}
+
+.wc-full-move button {
+  border: 1px solid var(--border-color, #ccc);
+  background: transparent;
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 0.85em;
+  cursor: pointer;
+  color: inherit;
+}
+
+.wc-empty-moves {
+  font-size: 0.85em;
+  color: var(--text-secondary, #888);
+  margin: 4px 0;
+}

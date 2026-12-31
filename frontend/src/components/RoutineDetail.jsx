@@ -109,6 +109,41 @@ export default function RoutineDetail({ routineId, activeWorkout, onBack, onEdit
               );
             })}
           </ol>
+
+          {/* Circuits on the routine template (Phase 1A-1): read-only summary —
+              editing lives in the builder (next chunk); logging happens in the
+              workout, where the circuit is copied. */}
+          {routine.circuits?.length > 0 && (
+            <section className="rd-circuits" data-testid="rd-circuits" aria-label="Circuits">
+              <h3 className="rd-circuits-heading">Circuits</h3>
+              {routine.circuits.map(c => (
+                <div key={c.id} className="rd-circuit" data-testid={`rd-circuit-${c.id}`}>
+                  <div className="rd-circuit-head">
+                    <strong>{c.name}</strong>
+                    <span className="routine-detail-muted">
+                      {[
+                        c.logging_mode === 'full' ? 'full logging' : 'completion',
+                        c.rounds ? `${c.rounds} round${c.rounds === 1 ? '' : 's'}` : null,
+                        c.work_seconds != null ? `work ${c.work_seconds}s` : null,
+                        c.rest_seconds != null ? `rest ${c.rest_seconds}s` : null,
+                      ].filter(Boolean).join(' · ')}
+                    </span>
+                  </div>
+                  <ol className="rd-circuit-moves">
+                    {c.movements.map(m => (
+                      <li key={m.id}>
+                        {m.exercise_name || m.name}
+                        {m.target_reps != null && <span className="routine-detail-muted"> · {m.target_reps} reps</span>}
+                        {m.target_weight != null && <span className="routine-detail-muted"> · @ {m.target_weight} lbs</span>}
+                        {m.target_seconds != null && <span className="routine-detail-muted"> · {m.target_seconds}s</span>}
+                      </li>
+                    ))}
+                  </ol>
+                  {c.notes && <p className="routine-detail-notes">{c.notes}</p>}
+                </div>
+              ))}
+            </section>
+          )}
         </>
       )}
     </div>

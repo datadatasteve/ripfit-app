@@ -104,3 +104,36 @@
 .routine-detail-error {
   color: var(--color-danger);
 }
+
+/* Circuits summary on the routine detail (Phase 1A-1). */
+.rd-circuits {
+  margin-top: 18px;
+}
+
+.rd-circuits-heading {
+  font-size: 0.95em;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--text-secondary, #888);
+  margin: 0 0 8px;
+}
+
+.rd-circuit {
+  border: 1px solid var(--border-color, #ddd);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.rd-circuit-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rd-circuit-moves {
+  margin: 8px 0 0;
+  padding-left: 20px;
+  font-size: 0.9em;
+}

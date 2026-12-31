@@ -715,3 +715,109 @@
     width: 56px;
   }
 }
+
+/* Circuits section in the builder (Phase 1A-1). */
+.rb-circuits {
+  margin: 16px 0;
+}
+
+.rb-circuits-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.rb-circuits-head h3 {
+  margin: 0;
+  font-size: 1em;
+}
+
+.rb-circuit-add,
+.rb-circuit-add-move {
+  border: 1px dashed var(--border-color, #bbb);
+  background: transparent;
+  border-radius: 8px;
+  padding: 6px 12px;
+  font-size: 0.85em;
+  cursor: pointer;
+  color: inherit;
+}
+
+.rb-circuit {
+  border: 1px solid var(--border-color, #ddd);
+  border-radius: 10px;
+  padding: 10px 12px;
+  margin-bottom: 10px;
+}
+
+.rb-circuit-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.rb-circuit-row input[type="text"] {
+  flex: 1;
+  min-width: 160px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 6px;
+  font-size: 0.9em;
+  background: var(--input-bg, #fff);
+  color: inherit;
+}
+
+.rb-circuit-row select {
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 6px;
+  font-size: 0.9em;
+  background: var(--input-bg, #fff);
+  color: inherit;
+}
+
+.rb-circuit-move {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.rb-circuit-move select {
+  flex: 1;
+  min-width: 160px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 6px;
+  font-size: 0.9em;
+  background: var(--input-bg, #fff);
+  color: inherit;
+}
+
+.rb-circuit-move input[type="text"] {
+  width: 160px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 6px;
+  font-size: 0.9em;
+  background: var(--input-bg, #fff);
+  color: inherit;
+}
+
+.rb-circuit-move input[type="number"] {
+  width: 80px;
+  padding: 8px 10px;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 6px;
+  font-size: 0.9em;
+  background: var(--input-bg, #fff);
+  color: inherit;
+}
+
+.rb-circuit-add-move {
+  margin-top: 8px;
+}

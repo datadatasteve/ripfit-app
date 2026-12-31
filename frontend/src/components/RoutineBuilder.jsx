@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import SortableList, { newRowKey } from './SortableList';
 import { TempoEditor, OverloadEditor, weekTargetsToRows, rowsToWeekTargets } from './RoutineExerciseExtras';
 import { useUserPrefs } from '../contexts/UserPrefsContext';
@@ -83,7 +83,83 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
   // can be entered in one go. Sticky until toggled off or switched.
   const [addRole, setAddRole] = useState(null);
 
+  // Circuits on the routine (Phase 1A-1): editor rows kept beside the
+  // exercises; server ids are tracked so saving can update or remove in
+  // place. Loaded once when editing; synced through the circuits API right
+  // after the routine itself saves.
+  const [circuits, setCircuits] = useState([]);
+  const circuitIdsAtLoad = useRef(null);
+
   const token = localStorage.getItem('ripfit_token');
+
+  // Load the routine's existing circuits once when editing.
+  useEffect(() => {
+    if (!isEditing) return undefined;
+    let cancelled = false;
+    fetch(`${API_BASE}/routines/${existingRoutine.id}`, { headers: { Authorization: `Bearer ${token}` } })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        if (cancelled || !d) return;
+        circuitIdsAtLoad.current = new Set((d.circuits || []).map(c => c.id));
+        setCircuits((d.circuits || []).map(c => ({
+          _key: newRowKey(), id: c.id, name: c.name, logging_mode: c.logging_mode,
+          rounds: c.rounds ?? '',
+          movements: (c.movements || []).map(m => ({
+            _key: newRowKey(), id: m.id, exercise_id: m.exercise_id ?? '',
+            name: m.name || '', target_reps: m.target_reps ?? '',
+          })),
+        })));
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [isEditing, existingRoutine?.id, token]);
+
+  const addCircuit = () => setCircuits(prev => [
+    ...prev, { _key: newRowKey(), id: null, name: '', logging_mode: 'completion', rounds: '', movements: [] },
+  ]);
+  const updateCircuit = (idx, patch) => setCircuits(prev => prev.map((c, i) => (i === idx ? { ...c, ...patch } : c)));
+  const removeCircuit = (idx) => setCircuits(prev => prev.filter((_, i) => i !== idx));
+  const addMovement = (idx) => setCircuits(prev => prev.map((c, i) => (
+    i === idx ? { ...c, movements: [...c.movements, { _key: newRowKey(), id: null, exercise_id: '', name: '', target_reps: '' }] } : c
+  )));
+  const updateMovement = (cIdx, mIdx, patch) => setCircuits(prev => prev.map((c, i) => (
+    i === cIdx ? { ...c, movements: c.movements.map((m, j) => (j === mIdx ? { ...m, ...patch } : m)) } : c
+  )));
+  const removeMovement = (cIdx, mIdx) => setCircuits(prev => prev.map((c, i) => (
+    i === cIdx ? { ...c, movements: c.movements.filter((_, j) => j !== mIdx) } : c
+  )));
+
+  /** Persists the circuit editor after the routine itself saved. */
+  const syncCircuits = async (routineId) => {
+    const jsonHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
+    // Removals: circuits that existed at load but are gone from the editor.
+    const keepIds = new Set(circuits.map(c => c.id).filter(Boolean));
+    for (const id of circuitIdsAtLoad.current || []) {
+      if (!keepIds.has(id)) {
+        await fetch(`${API_BASE}/circuits/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
+      }
+    }
+    for (const c of circuits) {
+      const body = {
+        name: c.name.trim(),
+        logging_mode: c.logging_mode,
+        rounds: String(c.rounds ?? '').trim() !== '' ? parseInt(c.rounds, 10) : null,
+        movements: c.movements.map((m, i) => ({
+          ...(m.id ? { id: m.id } : {}),
+          exercise_id: m.exercise_id === '' ? null : Number(m.exercise_id),
+          name: m.name?.trim() || null,
+          order_index: i + 1,
+          target_reps: String(m.target_reps ?? '').trim() !== '' ? parseInt(m.target_reps, 10) : null,
+        })),
+      };
+      if (c.id) {
+        await fetch(`${API_BASE}/circuits/${c.id}`, { method: 'PUT', headers: jsonHeaders, body: JSON.stringify(body) });
+      } else {
+        await fetch(`${API_BASE}/circuits`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ routine_id: routineId, ...body }) });
+      }
+    }
+    circuitIdsAtLoad.current = null;
+  };
 
   const RESULTS_LIMIT = 100;
 
@@ -326,6 +402,36 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
       }
     }
 
+    // Circuits: a name is required; rounds and per-movement reps are optional
+    // whole numbers; every movement needs an exercise or a free-text name.
+    for (const [i, c] of circuits.entries()) {
+      const label = c.name.trim() || `Circuit ${i + 1}`;
+      if (!c.name.trim()) {
+        setError(`Circuit ${i + 1}: give the circuit a name.`);
+        return;
+      }
+      const roundsRaw = String(c.rounds ?? '').trim();
+      if (roundsRaw !== '' && (!/^\d+$/.test(roundsRaw) || Number(roundsRaw) < 1)) {
+        setError(`${label}: rounds must be a whole number of 1 or more, or blank.`);
+        return;
+      }
+      if (!c.movements.length) {
+        setError(`${label}: add at least one movement.`);
+        return;
+      }
+      for (const [j, m] of c.movements.entries()) {
+        if (!m.exercise_id && !String(m.name ?? '').trim()) {
+          setError(`${label}: movement ${j + 1} needs an exercise or a name.`);
+          return;
+        }
+        const repsRaw = String(m.target_reps ?? '').trim();
+        if (repsRaw !== '' && !/^\d+$/.test(repsRaw)) {
+          setError(`${label}: movement ${j + 1} reps must be a whole number, or blank.`);
+          return;
+        }
+      }
+    }
+
     setError('');
     setSaving(true);
 
@@ -374,6 +480,8 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
 
       if (!res.ok) throw new Error('Save failed');
       const data = await res.json();
+      // Circuits ride behind the routine save (separate endpoints).
+      await syncCircuits(isEditing ? existingRoutine.id : data.routine.id);
       onSaved?.(isEditing ? data : data.routine);
     } catch (err) {
       console.error('Failed to save routine:', err);
@@ -691,6 +799,84 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
         {list}
         {picker}
       </div>
+
+      {/* Circuits (Phase 1A-1): blocks of movements done back to back for a
+          number of rounds. Saved through the circuits API right after the
+          routine itself. Movements pick from the exercises already in the
+          routine (or carry a free-text name for time-based moves). */}
+      <section className="rb-circuits" data-testid="rb-circuits-section">
+        <div className="rb-circuits-head">
+          <h3>Circuits</h3>
+          <button type="button" onClick={addCircuit} className="rb-circuit-add">+ Add Circuit</button>
+        </div>
+        {circuits.map((c, ci) => (
+          <div key={c._key} className="rb-circuit" data-testid={`rb-circuit-${ci}`}>
+            <div className="rb-circuit-row">
+              <input
+                type="text"
+                placeholder="Circuit name (e.g. Metcon Finisher)"
+                aria-label={`Circuit ${ci + 1} name`}
+                value={c.name}
+                onChange={e => updateCircuit(ci, { name: e.target.value })}
+              />
+              <select
+                aria-label={`Circuit ${ci + 1} logging mode`}
+                value={c.logging_mode}
+                onChange={e => updateCircuit(ci, { logging_mode: e.target.value })}
+              >
+                <option value="completion">Completion</option>
+                <option value="full">Full (reps &amp; weight)</option>
+              </select>
+              <label className="rb-target">
+                <span>Rounds</span>
+                <input
+                  type="number" min="1"
+                  inputMode="numeric"
+                  aria-label={`Circuit ${ci + 1} rounds`}
+                  value={c.rounds}
+                  onChange={e => updateCircuit(ci, { rounds: e.target.value })}
+                />
+              </label>
+              <button type="button" className="routine-builder-remove" aria-label={`Remove circuit ${ci + 1}`}
+                onClick={() => removeCircuit(ci)}>✕</button>
+            </div>
+            {c.movements.map((m, mi) => (
+              <div key={m._key} className="rb-circuit-move">
+                <select
+                  aria-label={`Circuit ${ci + 1} movement ${mi + 1} exercise`}
+                  value={m.exercise_id}
+                  onChange={e => updateMovement(ci, mi, { exercise_id: e.target.value })}
+                >
+                  <option value="">(free-text movement)</option>
+                  {[...new Map(
+                    exercises.filter(ex => ex.exercise_id).map(ex => [ex.exercise_id, ex])
+                  ).values()].map(ex => (
+                    <option key={ex.exercise_id} value={ex.exercise_id}>{ex.name}</option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  placeholder="or name (e.g. Burpees)"
+                  aria-label={`Circuit ${ci + 1} movement ${mi + 1} name`}
+                  value={m.name}
+                  onChange={e => updateMovement(ci, mi, { name: e.target.value })}
+                />
+                <input
+                  type="number" min="0"
+                  inputMode="numeric"
+                  placeholder="Reps"
+                  aria-label={`Circuit ${ci + 1} movement ${mi + 1} target reps`}
+                  value={m.target_reps}
+                  onChange={e => updateMovement(ci, mi, { target_reps: e.target.value })}
+                />
+                <button type="button" className="routine-builder-remove" aria-label={`Remove movement ${mi + 1}`}
+                  onClick={() => removeMovement(ci, mi)}>✕</button>
+              </div>
+            ))}
+            <button type="button" onClick={() => addMovement(ci)} className="rb-circuit-add-move">+ Add Movement</button>
+          </div>
+        ))}
+      </section>
 
       {showDeleteConfirm && (
         <div className="routine-delete-confirm">

@@ -4,6 +4,7 @@ import RoutineDetail from './RoutineDetail';
 import MuscleDiagram from './MuscleDiagram';
 import { formatRepRange, repRangeOf, judgeReps, supersetLabel } from '../utils/repRange';
 import CardioWorkout from './CardioWorkout';
+import WorkoutCircuits from './WorkoutCircuits';
 import ProgramsHub from './ProgramsHub';
 import WaterWidget from './WaterWidget';
 import WorkoutTimerBar, { baseCooldownFor, InlineTimer } from './WorkoutTimers';
@@ -3196,6 +3197,19 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
           </button>
         </div>
       </div>
+
+      {/* Circuits (Phase 1A-1 backend): workout-level cards above the exercise
+          flow. The active-workout payload carries `circuits`; each mutation
+          returns the refreshed circuit and is swapped back in. */}
+      <WorkoutCircuits
+        circuits={workout.circuits || []}
+        workoutId={workout.workout.id}
+        onUpdated={c => setActiveWorkout({
+          ...workout,
+          circuits: (workout.circuits || []).map(x => (x.id === c.id ? c : x)),
+        })}
+        onError={msg => alert(msg)}
+      />
 
       <div className="exercise-progress">
         Exercise {currentExerciseIdx + 1} of {exercises.length}
