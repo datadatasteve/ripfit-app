@@ -67,6 +67,15 @@ const searchExercises = async (req, res) => {
   const searchUserId = optionalUserId(req);
 
   try {
+    // Phase 3-1 (results-2-2 follow-up #1): draft exercises stay out of
+    // user-facing search/browse unless the caller is an admin.
+    let hideDrafts = true;
+    if (searchUserId) {
+      const adminCheck = await pool.query('SELECT is_admin FROM users WHERE id = $1', [searchUserId]);
+      hideDrafts = !adminCheck.rows[0]?.is_admin;
+    }
+    const draftClause = hideDrafts ? `AND review_status = 'reviewed'` : '';
+
     const rawTerm = q.toLowerCase().trim();
 
     // ----------------------------------------------------------------
@@ -142,12 +151,14 @@ const searchExercises = async (req, res) => {
       if (muscleFilter) {
         catQuery = `SELECT id, name, description, category, subcategory, equipment_type
                     FROM exercises
-                    WHERE $1 = ANY(muscles_primary) OR $1 = ANY(muscles_secondary)
+                    WHERE ($1 = ANY(muscles_primary) OR $1 = ANY(muscles_secondary))
+                    ${draftClause}
                     ORDER BY name LIMIT $2 OFFSET $3`;
         catParams = [muscleFilter, limit, offset];
       } else {
         catQuery = `SELECT id, name, description, category, subcategory, equipment_type
-                    FROM exercises WHERE category = 'Arms' ORDER BY subcategory, name LIMIT $1 OFFSET $2`;
+                    FROM exercises WHERE category = 'Arms' ${draftClause}
+                    ORDER BY subcategory, name LIMIT $1 OFFSET $2`;
         catParams = [limit, offset];
       }
       const catResult = await pool.query(catQuery, catParams);
@@ -241,6 +252,7 @@ const searchExercises = async (req, res) => {
        FROM exercises
        WHERE (${orWhere} OR ${equipOr})
        ${categoryClause}
+       ${draftClause}
        ORDER BY 
          CASE WHEN ${andWhere} THEN 0 ELSE 1 END,
          CASE WHEN ${equipOr} THEN 0 ELSE 1 END,
@@ -369,6 +381,15 @@ const browseExercises = async (req, res) => {
     const conditions = [];
     const params = [];
     let paramIdx = 1;
+
+    // Phase 3-1 (results-2-2 follow-up #1): drafts stay hidden from browse
+    // unless the caller is an admin (same rule as exercise search).
+    if (user_id) {
+      const adminCheck = await pool.query('SELECT is_admin FROM users WHERE id = $1', [user_id]);
+      if (!adminCheck.rows[0]?.is_admin) conditions.push(`review_status = 'reviewed'`);
+    } else {
+      conditions.push(`review_status = 'reviewed'`);
+    }
 
     if (category) {
       conditions.push(`LOWER(category) = LOWER($${paramIdx})`);

@@ -4,10 +4,11 @@ const { test, expect } = require('@playwright/test');
 const { USER, today, apiLogin, api, cancelActive, exerciseId, preparePage, openApp } = require('./helpers');
 
 test.describe('workout core (3-1)', () => {
-  let token;
+  let token, benchId;
   test.beforeEach(async ({ request }) => {
     token = await apiLogin(request);
     await cancelActive(request, token);
+    benchId = await exerciseId(request, 'Bench Press');
   });
 
   test('search fix: biceps and triceps queries return results', async ({ request }) => {
@@ -132,6 +133,29 @@ test.describe('workout core (3-1)', () => {
     await expect(page.getByText('No sets yet')).toBeVisible();
 
     await cancelActive(request, token);
+  });
+
+  test('draft exercises stay hidden from user search and browse', async ({ request }) => {
+    const API_BASE = process.env.E2E_API_URL || 'http://localhost:3000/api/v1';
+    // The admin marks Bench Press a draft, then both callers search.
+    const adminRes = await request.post(`${API_BASE}/auth/login`, { data: { email: 'e2e-admin@ripfit.test', password: USER.password } });
+    expect(adminRes.ok()).toBeTruthy();
+    const adminToken = (await adminRes.json()).token;
+    await api(request, adminToken, 'PATCH', `/admin/coverage/exercises/${benchId}`, { review_status: 'draft' });
+
+    const searchNames = async (tok) => {
+      const res = await request.get(`${API_BASE}/workouts/exercises/search?q=Bench%20Press`, { headers: { Authorization: `Bearer ${tok}` } });
+      return (await res.json()).exercises.map(e => e.name);
+    };
+    expect(await searchNames(token)).not.toContain('Bench Press');
+    expect(await searchNames(adminToken)).toContain('Bench Press');
+
+    // Browse hides it for the user too.
+    const browse = await request.get(`${API_BASE}/workouts/exercises/browse?category=Chest`, { headers: { Authorization: `Bearer ${token}` } });
+    expect((await browse.json()).exercises.map(e => e.name)).not.toContain('Bench Press');
+
+    // Restore.
+    await api(request, adminToken, 'PATCH', `/admin/coverage/exercises/${benchId}`, { review_status: 'reviewed' });
   });
 
   test('rest-timer default: user preference reaches the cooldown', async ({ page, request }) => {
