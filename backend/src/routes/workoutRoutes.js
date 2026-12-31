@@ -6,6 +6,7 @@ const authenticate = require('../middleware/auth');
 // Exercise search, browse, and lookup
 router.get('/exercises/search', workoutController.searchExercises);
 router.get('/exercises/browse', workoutController.browseExercises);
+router.get('/exercises/credits', workoutController.getExerciseCredits); // before /:id
 router.get('/exercises/:id', workoutController.getExerciseById);
 
 // Exercise aliases and default names (Phase 1A-1)

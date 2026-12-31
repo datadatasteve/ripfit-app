@@ -1,0 +1,175 @@
+[
+  {
+    "name": "Push-Up",
+    "description": "The standard push-up: the base movement for every incline, decline and grip variant.",
+    "category": "Chest",
+    "subcategory": null,
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": [
+      "chest"
+    ],
+    "muscles_secondary": [
+      "triceps",
+      "front-deltoids",
+      "abs"
+    ],
+    "instructions": [
+      "Start in a plank with hands placed just outside shoulders, body in one straight line from head to heels.",
+      "Brace your core and squeeze your glutes.",
+      "Lower your chest to just above the floor by bending your elbows at about 45 degrees to your body.",
+      "Press through your hands back to the start position, keeping your body in one straight line.",
+      "Complete the target reps, then reset the plank if doing multiple sets."
+    ]
+  },
+  {
+    "name": "Crunch",
+    "description": "The standard crunch: a short spinal-flexion curl of the upper back targeting the abs.",
+    "category": "Abs",
+    "subcategory": null,
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": [
+      "abs"
+    ],
+    "muscles_secondary": [],
+    "instructions": [
+      "Lie on your back with knees bent, feet flat on the floor, hands lightly behind your ears.",
+      "Exhale and curl your shoulder blades off the floor by tightening your abs.",
+      "Keep your lower back pressed down and your chin a fist's width from your chest.",
+      "Hold for a second at the top, then lower with control.",
+      "Avoid pulling on your neck — the abs do the work."
+    ]
+  },
+  {
+    "name": "Glute Bridge",
+    "description": "Bodyweight bridge: the base for weighted and single-leg bridge variants.",
+    "category": "Legs",
+    "subcategory": null,
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": [
+      "gluteal"
+    ],
+    "muscles_secondary": [
+      "hamstring",
+      "lower-back"
+    ],
+    "instructions": [
+      "Lie on your back with knees bent, feet flat and hip-width apart, arms at your sides.",
+      "Brace your core and push through your heels.",
+      "Lift your hips until body from knees to shoulders is one straight line.",
+      "Squeeze your glutes hard at the top and hold for 1-2 seconds.",
+      "Lower with control without letting your hips touch the floor between reps."
+    ]
+  },
+  {
+    "name": "Kettlebell Swing",
+    "description": "Two-handed kettlebell swing: the base hip-hinge power movement (the dataset only lists the one-arm version).",
+    "category": "Conditioning",
+    "subcategory": null,
+    "equipment_type": "Kettlebell",
+    "level": "intermediate",
+    "muscles_primary": [
+      "gluteal",
+      "hamstring"
+    ],
+    "muscles_secondary": [
+      "lower-back",
+      "abs",
+      "trapezius"
+    ],
+    "instructions": [
+      "Stand with feet wider than hip-width, kettlebell in front of you on the floor, hands clasped on the handle.",
+      "Hinge at the hips (not squat) and grip the bell with a flat back.",
+      "Snap your hips forward and stand tall, letting the bell float to chest height by hip power alone.",
+      "At the top, squeeze your glutes — arms stay straight and relaxed like hooks.",
+      "Hinge back down to push the bell back between your legs and repeat, keeping the rhythm smooth."
+    ]
+  },
+  {
+    "name": "Lat Pulldown",
+    "description": "Standard lat pulldown: the base for wide-grip, close-grip and behind-the-neck variants.",
+    "category": "Back",
+    "subcategory": null,
+    "equipment_type": "Cable",
+    "level": "beginner",
+    "muscles_primary": [
+      "upper-back"
+    ],
+    "muscles_secondary": [
+      "biceps"
+    ],
+    "instructions": [
+      "Sit at a pulldown station and secure the leg pad; grip the bar slightly wider than shoulders.",
+      "Lean back slightly and lift your chest, keeping your torso still.",
+      "Pull the bar down toward your collarbone by driving your elbows down and back.",
+      "Squeeze your lats at the bottom, then let the bar rise under control.",
+      "Avoid swinging your torso — the movement comes from the arms and back."
+    ]
+  },
+  {
+    "name": "Dumbbell Curl",
+    "description": "Standing dumbbell curl: the base for preacher, incline and alternating curl variants.",
+    "category": "Arms",
+    "subcategory": null,
+    "equipment_type": "Dumbbell",
+    "level": "beginner",
+    "muscles_primary": [
+      "biceps"
+    ],
+    "muscles_secondary": [
+      "forearm"
+    ],
+    "instructions": [
+      "Stand tall with a dumbbell in each hand, arms at your sides, palms facing forward.",
+      "Keep your elbows pinned at your sides and your torso still.",
+      "Curl both bells up by bending only at the elbows, squeezing the biceps at the top.",
+      "Rotate palms to face up (supinate) as you curl for a fuller contraction.",
+      "Lower slowly to full extension — don't drop the weights."
+    ]
+  },
+  {
+    "name": "Dumbbell Row",
+    "description": "Bent-over two-dumbbell row: the base for one-arm row variants.",
+    "category": "Back",
+    "subcategory": null,
+    "equipment_type": "Dumbbell",
+    "level": "beginner",
+    "muscles_primary": [
+      "upper-back"
+    ],
+    "muscles_secondary": [
+      "biceps",
+      "back-deltoids"
+    ],
+    "instructions": [
+      "Hold a dumbbell in each hand, hinge forward at the hips until your torso is about 45 degrees to the floor, back flat.",
+      "Let the arms hang straight down under your shoulders, palms facing each other.",
+      "Pull both dumbbells toward your ribcage by driving your elbows back.",
+      "Squeeze your shoulder blades together at the top.",
+      "Lower with control; keep your torso angle fixed through the set."
+    ]
+  },
+  {
+    "name": "Side Plank",
+    "description": "Standard side plank on the forearm: the base for rotating and elevated side-plank variants.",
+    "category": "Abs",
+    "subcategory": null,
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": [
+      "obliques"
+    ],
+    "muscles_secondary": [
+      "abs"
+    ],
+    "instructions": [
+      "Lie on your side with elbow directly under your shoulder and legs straight.",
+      "Plant your outer foot for balance (or stack your legs for a harder version).",
+      "Lift your hips so your body forms one straight line from ear to ankle.",
+      "Reach your free arm toward the ceiling or keep it on your hip.",
+      "Hold, then switch sides."
+    ]
+  }
+]

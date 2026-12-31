@@ -260,6 +260,29 @@ const searchExercises = async (req, res) => {
 };
 
 /**
+ * Exercise data credits (Phase 2-2): every distinct source/license used,
+ * with exercise counts. Powers the Credits page. The muscle-diagram artwork
+ * credit (Humanome) is added by the frontend; this covers exercise data only.
+ * GET /api/v1/workouts/exercises/credits
+ */
+const getExerciseCredits = async (req, res) => {
+  try {
+    const result = await pool.query(
+      `SELECT source_name, source_url, source_license, source_author, attribution_text,
+              COUNT(*)::int AS exercise_count
+       FROM exercises
+       WHERE source_name IS NOT NULL
+       GROUP BY source_name, source_url, source_license, source_author, attribution_text
+       ORDER BY source_name`
+    );
+    res.json({ sources: result.rows });
+  } catch (err) {
+    console.error('getExerciseCredits error:', err);
+    res.status(500).json({ error: 'Failed to load credits' });
+  }
+};
+
+/**
  * Get exercise by ID
  * GET /api/v1/workouts/exercises/:id
  * Optionally decorated with routine count if user is authenticated
@@ -282,7 +305,8 @@ const getExerciseById = async (req, res) => {
     const result = await pool.query(
       `SELECT id, name, description, category, subcategory, equipment_type,
               muscles_primary, muscles_secondary, force, level, mechanic,
-              instructions, video_url_male, video_url_female
+              instructions, video_url_male, video_url_female,
+              source_name, source_license, attribution_text, review_status
        FROM exercises WHERE id = $1`,
       [id]
     );
@@ -1960,6 +1984,7 @@ module.exports = {
   updateExerciseTargets,
   updateWorkoutSet,
   searchExercises,
+  getExerciseCredits,
   getExerciseById,
   browseExercises,
   logWorkout,

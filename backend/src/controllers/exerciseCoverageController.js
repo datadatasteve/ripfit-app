@@ -21,13 +21,14 @@ async function requireAdmin(req) {
 const HAS_VIDEO = `(NULLIF(btrim(e.video_url_male), '') IS NOT NULL OR NULLIF(btrim(e.video_url_female), '') IS NOT NULL)`;
 const HAS_MUSCLES = `(COALESCE(cardinality(e.muscles_primary), 0) > 0)`;
 
-// GET /admin/coverage/exercises?coverage=video|muscles&has=with|without|all&q=&category=&page=&page_size=
+// GET /admin/coverage/exercises?coverage=video|muscles&has=with|without|all&review=draft|reviewed|all&q=&category=&page=&page_size=
 const listCoverage = async (req, res) => {
   try {
     await requireAdmin(req);
     const q = req.query;
     const coverage = V.take(V.oneOf(q.coverage ?? 'video', 'coverage', ['video', 'muscles'], { required: true }));
     const has = V.take(V.oneOf(q.has ?? 'all', 'has', ['with', 'without', 'all'], { required: true }));
+    const review = V.take(V.oneOf(q.review ?? 'all', 'review', ['draft', 'reviewed', 'all'], { required: true }));
     const search = V.take(V.text(q.q, 'q', 100));
     const category = V.take(V.text(q.category, 'category', 50));
     const page = V.take(V.intIn(q.page ?? 1, 'page', 1, 100000));
@@ -37,6 +38,7 @@ const listCoverage = async (req, res) => {
     const params = [];
     if (has === 'with') where.push(flag);
     if (has === 'without') where.push(`NOT ${flag}`);
+    if (review !== 'all') { params.push(review); where.push(`e.review_status = $${params.length}`); }
     if (search) { params.push(`%${search.toLowerCase()}%`); where.push(`lower(e.name) LIKE $${params.length}`); }
     if (category) { params.push(category.toLowerCase()); where.push(`lower(e.category) = $${params.length}`); }
     const w = where.join(' AND ');
@@ -49,6 +51,7 @@ const listCoverage = async (req, res) => {
     const rows = (await pool.query(
       `SELECT e.id, e.name, e.category, e.subcategory, e.equipment_type, e.video_url_male, e.video_url_female,
               COALESCE(e.muscles_primary, '{}') AS muscles_primary, COALESCE(e.muscles_secondary, '{}') AS muscles_secondary, e.muscles_source,
+              e.review_status, e.source_name, e.source_license, e.attribution_text,
               ${HAS_VIDEO} AS has_video, ${HAS_MUSCLES} AS has_muscles
        FROM exercises e WHERE ${w} ORDER BY lower(e.name), e.id LIMIT $${params.length - 1} OFFSET $${params.length}`,
       params
@@ -66,16 +69,20 @@ function musclesArg(raw, field) {
   return out;
 }
 
-// PATCH /admin/coverage/exercises/:id  { video_url_male?, video_url_female?, muscles_primary?, muscles_secondary? }
+// PATCH /admin/coverage/exercises/:id  { video_url_male?, video_url_female?, muscles_primary?, muscles_secondary?, review_status? }
 const updateCoverage = async (req, res) => {
   try {
     await requireAdmin(req);
     const b = req.body || {};
-    const allowed = ['video_url_male', 'video_url_female', 'muscles_primary', 'muscles_secondary'];
+    const allowed = ['video_url_male', 'video_url_female', 'muscles_primary', 'muscles_secondary', 'review_status'];
     const unknown = Object.keys(b).filter(k => !allowed.includes(k));
     if (unknown.length) throw V.badRequest(`Unknown field(s): ${unknown.join(', ')}. Allowed: ${allowed.join(', ')}`);
     if (!Object.keys(b).length) throw V.badRequest('Nothing to change');
     const sets = [], params = [];
+    if ('review_status' in b) {
+      const rs = V.take(V.oneOf(b.review_status, 'review_status', ['reviewed', 'draft'], { required: true }));
+      params.push(rs); sets.push(`review_status = $${params.length}`);
+    }
     for (const k of ['video_url_male', 'video_url_female']) {
       if (!(k in b)) continue;
       const r = checkVideoLink(b[k], k === 'video_url_male' ? 'Male video link' : 'Female video link');
@@ -94,7 +101,7 @@ const updateCoverage = async (req, res) => {
     const r = await pool.query(
       `UPDATE exercises e SET ${sets.join(', ')} WHERE e.id = $${params.length}
        RETURNING e.id, e.name, e.category, e.video_url_male, e.video_url_female, COALESCE(e.muscles_primary, '{}') AS muscles_primary,
-                 COALESCE(e.muscles_secondary, '{}') AS muscles_secondary, e.muscles_source, ${HAS_VIDEO} AS has_video, ${HAS_MUSCLES} AS has_muscles`,
+                 COALESCE(e.muscles_secondary, '{}') AS muscles_secondary, e.muscles_source, e.review_status, ${HAS_VIDEO} AS has_video, ${HAS_MUSCLES} AS has_muscles`,
       params
     );
     if (!r.rows[0]) throw httpError(404, 'Exercise not found');
