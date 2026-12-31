@@ -1942,33 +1942,48 @@
   font-weight: var(--font-weight-semibold);
 }
 
-.prev-sets-row {
+/* Phase 3-1 fix: the two trend squares under the set-entry fields
+   (weight + reps sparklines; tap copies the latest value). */
+.trend-squares {
   display: flex;
-  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0;
+}
+
+.trend-square {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 6px;
-  margin: 6px 0;
-}
-
-.prev-sets-label {
-  font-size: var(--font-size-sm);
-  color: var(--text-muted, #888);
-}
-
-.prev-sets-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.prev-set-chip {
-  padding: 3px 10px;
-  border: 1px dashed var(--border-color);
-  border-radius: 8px;
+  gap: 2px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color);
+  border-radius: 10px;
   background: transparent;
-  color: var(--text-muted, #888);
-  font-size: var(--font-size-sm);
+  color: var(--color-primary);
   cursor: pointer;
+}
+
+.trend-square:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.trend-square-label {
+  font-size: var(--font-size-xs, 0.75rem);
+  color: var(--text-muted, #888);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.trend-square-value {
+  font-size: var(--font-size-md, 1rem);
+  font-weight: var(--font-weight-semibold);
+  color: var(--text-color, inherit);
+}
+
+.trend-spark {
+  display: block;
 }
 
 .drop-sets-btn {
@@ -1987,4 +2002,54 @@
 .drop-sets-btn:disabled {
   opacity: 0.6;
   cursor: default;
+}
+
+/* Phase 3-1 fix: drop-set config row (count, reduction, templates). */
+.drop-sets-area {
+  margin-top: 6px;
+}
+
+.drop-sets-config {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.drop-cfg-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--font-size-sm);
+  color: var(--text-muted, #888);
+}
+
+.drop-cfg-label input {
+  width: 52px;
+  padding: 3px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+}
+
+.drop-template-chip {
+  padding: 3px 10px;
+  border: 1px solid var(--color-primary);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--color-primary);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+}
+
+.drop-template-save {
+  padding: 3px 10px;
+  border: 1px dashed var(--border-color);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-muted, #888);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
 }

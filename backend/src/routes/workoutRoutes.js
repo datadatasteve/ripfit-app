@@ -8,6 +8,7 @@ router.get('/exercises/search', workoutController.searchExercises);
 router.get('/exercises/browse', workoutController.browseExercises);
 router.get('/exercises/credits', workoutController.getExerciseCredits); // before /:id
 router.get('/exercises/:id', workoutController.getExerciseById);
+router.get('/exercises/:id/history', authenticate, workoutController.getExerciseHistory);
 
 // Exercise aliases and default names (Phase 1A-1)
 const ac = require('../controllers/exerciseAliasController');

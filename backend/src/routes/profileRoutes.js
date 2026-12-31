@@ -6,6 +6,7 @@ const {
   getProfile, updateProfile, updateProfilePicture, removeProfilePicture,
   updatePassword, verifyEmail, resendVerification, adminVerifyUser,
   updatePreferences, listTempoTemplates, createTempoTemplate, deleteTempoTemplate,
+  listDropSetTemplates, createDropSetTemplate, deleteDropSetTemplate,
 } = require('../controllers/profileController');
 
 // Email verification — no auth required (user clicks link from email)
@@ -27,6 +28,9 @@ router.put('/me/preferences', updatePreferences);
 router.get('/me/tempo-templates', listTempoTemplates);
 router.post('/me/tempo-templates', createTempoTemplate);
 router.delete('/me/tempo-templates/:id', deleteTempoTemplate);
+router.get('/me/drop-set-templates', listDropSetTemplates);
+router.post('/me/drop-set-templates', createDropSetTemplate);
+router.delete('/me/drop-set-templates/:id', deleteDropSetTemplate);
 
 // Calendar feed link (Phase 1A-1)
 const { getFeedLink, regenerateFeedLink } = require('../controllers/calendarController');

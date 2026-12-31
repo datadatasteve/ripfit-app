@@ -1788,6 +1788,56 @@ function WorkoutClockButton({ showTime, isPaused, elapsedStr, onToggle }) {
   );
 }
 
+/**
+ * Phase 3-1 fix: one of the two trend squares under the set-entry fields
+ * (Steve's mockup design). Shows a sparkline of the per-session best value
+ * (max weight or max reps across the last up-to-8 completed sessions) plus
+ * the latest value. Tapping copies the latest value into the set fields —
+ * the old tap-to-copy chips folded into the squares.
+ */
+function TrendSquare({ label, unit, sessions, field, onCopy, testId }) {
+  // One point per session: the session's best (max) value for this field.
+  const points = sessions
+    .map(s => {
+      const vals = (s.sets || []).map(x => parseFloat(x[field])).filter(v => Number.isFinite(v) && v > 0);
+      return vals.length ? Math.max(...vals) : null;
+    })
+    .filter(v => v != null);
+  const latest = points.length ? points[points.length - 1] : null;
+
+  // Simple polyline sparkline scaled into a 72x28 box.
+  let spark = null;
+  if (points.length > 1) {
+    const min = Math.min(...points);
+    const max = Math.max(...points);
+    const span = max - min || 1;
+    const pts = points.map((v, i) => {
+      const x = (i / (points.length - 1)) * 68 + 2;
+      const y = 26 - ((v - min) / span) * 24;
+      return `${x.toFixed(1)},${y.toFixed(1)}`;
+    }).join(' ');
+    spark = (
+      <svg className="trend-spark" width="72" height="28" viewBox="0 0 72 28" aria-hidden="true">
+        <polyline points={pts} fill="none" stroke="currentColor" strokeWidth="2"
+          strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+
+  return (
+    <button type="button" className="trend-square" data-testid={testId}
+      onClick={() => latest != null && onCopy(latest)}
+      title={latest != null ? `Tap to copy ${latest}${unit ? ` ${unit}` : ''}` : 'No history yet'}
+      disabled={latest == null}>
+      <span className="trend-square-label">{label}</span>
+      <span className="trend-square-value">
+        {latest != null ? `${latest}${unit ? ` ${unit}` : ''}` : '—'}
+      </span>
+      {spark}
+    </button>
+  );
+}
+
 function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCancel, showNavClock, setShowNavClock }) {
   const { workoutClosedElsewhere } = useActiveWorkoutControls();
   const [currentExerciseIdx, setCurrentExerciseIdx] = useState(0);
@@ -1796,6 +1846,12 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
   // failure) and the drop-set quick-add's in-flight flag.
   const [setType, setSetType] = useState('normal');
   const [dropSaving, setDropSaving] = useState(false);
+  // Phase 3-1 fix: drop-set config. `dropOverride` holds mid-workout tweaks
+  // (manual or from a template); it falls back to the user's default prefs.
+  // `exerciseHistory` feeds the trend squares under the set fields.
+  const [dropOverride, setDropOverride] = useState(null);
+  const [dropTemplates, setDropTemplates] = useState([]);
+  const [exerciseHistory, setExerciseHistory] = useState([]);
   const [showAddExercise, setShowAddExercise] = useState(false);
   const [showChangeExercise, setShowChangeExercise] = useState(false);
   const [showToast, setShowToast] = useState(false);
@@ -2444,14 +2500,18 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
   // One tap logs three drop sets at 80% of the parent weight with the
   // parent's reps, each as set_type='drop'. Uses the existing log-set
   // endpoint three times; the server numbers each set.
+  // Phase 3-1 fix: drop sets follow the user's configured count and reduction
+  // (prefs, possibly overridden mid-workout), not a hardcoded 3 at 80%.
   const handleDropSets = async () => {
     if (!dropParentSet || dropSaving) return;
-    const dropWeight = Math.round(dropParentSet.weight * 0.8 * 10) / 10;
+    const count = dropOverride?.count ?? prefs.drop_set_default_count;
+    const reduction = dropOverride?.reduction ?? prefs.drop_set_default_reduction;
+    const dropWeight = Math.round(dropParentSet.weight * (1 - reduction / 100) * 10) / 10;
     const token = localStorage.getItem('ripfit_token');
     setDropSaving(true);
     try {
       const savedSets = [];
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < count; i++) {
         const res = await fetch(`${API_BASE}/workouts/${workout.workout.id}/sets`, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -2654,6 +2714,62 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
 
   // ── Timers, timer blocks and tempo ──────────────────────────────────────
   const { prefs } = useUserPrefs();
+  // Phase 3-1 fix: per-exercise history for the trend squares, and the
+  // user's drop-set templates. Both load once per current exercise.
+  useEffect(() => {
+    const token = localStorage.getItem('ripfit_token');
+    const exId = currentExercise?.exercise_id;
+    if (!exId) return;
+    let cancelled = false;
+    fetch(`${API_BASE}/workouts/exercises/${exId}/history`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(r => (r.ok ? r.json() : { sessions: [] }))
+      .then(d => { if (!cancelled) setExerciseHistory(d.sessions || []); })
+      .catch(() => { if (!cancelled) setExerciseHistory([]); });
+    return () => { cancelled = true; };
+  }, [currentExercise?.exercise_id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    const token = localStorage.getItem('ripfit_token');
+    let cancelled = false;
+    fetch(`${API_BASE}/users/me/drop-set-templates`, {
+      headers: { Authorization: `Bearer ${token}` },
+    })
+      .then(r => (r.ok ? r.json() : { templates: [] }))
+      .then(d => { if (!cancelled) setDropTemplates(d.templates || []); })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  // Phase 3-1 fix: the effective drop-set config — a mid-workout override
+  // (manual edit or template chip) wins over the user's default prefs.
+  const dropCount = dropOverride?.count ?? prefs.drop_set_default_count;
+  const dropReduction = dropOverride?.reduction ?? prefs.drop_set_default_reduction;
+  const dropWeight = dropParentSet
+    ? Math.round(dropParentSet.weight * (1 - dropReduction / 100) * 10) / 10
+    : null;
+
+  const saveDropTemplate = async () => {
+    const name = window.prompt('Template name:');
+    if (!name) return;
+    const token = localStorage.getItem('ripfit_token');
+    try {
+      const res = await fetch(`${API_BASE}/users/me/drop-set-templates`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ name, set_count: dropCount, reduction_percent: dropReduction }),
+      });
+      if (res.ok) {
+        const saved = await res.json();
+        setDropTemplates(ts => [...ts, saved]);
+      } else {
+        alert('Failed to save template');
+      }
+    } catch {
+      alert('Failed to save template');
+    }
+  };
   // Log Set position (Phase 0B-1): 'pinned' puts Complete Set in a bar above
   // Previous / Next on phones. While a set field has focus (keypad up) the
   // button goes back inline, so the bar never sits over a field or the keypad.
@@ -3185,22 +3301,9 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
                   onClick={() => setSetType(v)}>{label}</button>
               ))}
             </div>
-            {/* Phase 3-1: previous-session values, one tap to copy. */}
-            {prevSetsForGhost.length > 0 && (
-              <div className="prev-sets-row" data-testid="prev-sets-row">
-                <span className="prev-sets-label">Last time:</span>
-                <div className="prev-sets-chips">
-                  {prevSetsForGhost.map((s, i) => (
-                    <button key={i} type="button" data-testid="prev-set-chip"
-                      className="prev-set-chip"
-                      title="Tap to copy into the fields"
-                      onClick={() => setSetForm({ reps: String(s.reps ?? ''), weight: s.weight ? String(s.weight) : '' })}>
-                      {i + 1}: {s.reps} × {s.weight ? `${s.weight} lbs` : 'BW'}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
+            {/* Phase 3-1 fix: the two trend squares from the mockup sit below
+                the set-entry fields — weight and reps trendlines from recent
+                sessions; tap copies the latest value into the fields. */}
             <div className="form-row">
               <input
                 type="number" min="0"
@@ -3231,18 +3334,59 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
                 }}
               />
             </div>
+            {exerciseHistory.length > 0 && (
+              <div className="trend-squares" data-testid="trend-squares">
+                <TrendSquare label="Weight" unit="lbs" field="weight" testId="trend-square-weight"
+                  sessions={exerciseHistory}
+                  onCopy={v => setSetForm(f => ({ ...f, weight: String(v) }))} />
+                <TrendSquare label="Reps" field="reps" testId="trend-square-reps"
+                  sessions={exerciseHistory}
+                  onCopy={v => setSetForm(f => ({ ...f, reps: String(v) }))} />
+              </div>
+            )}
             {tempoGuide.tempoLine}
             {tempoGuide.guideView}
             <div className={`aw-log-row ${logPinned ? 'pinned' : ''}`}>
               <button onClick={handleLogSet} className="log-set-btn">Complete Set</button>
             </div>
-            {/* Phase 3-1: drop-set quick-add — three sets at 80% of the most
-                recent known weight, reps from the set they descend from. */}
+            {/* Phase 3-1 fix: drop-set quick-add with user-configurable count
+                and reduction (prefs defaults, template chips, mid-workout
+                edits, save-as-template). */}
             {dropParentSet && (
-              <button type="button" className="drop-sets-btn" data-testid="drop-sets-btn"
-                onClick={handleDropSets} disabled={dropSaving}>
-                {dropSaving ? 'Adding…' : `+3 drop sets −20% (${Math.round(dropParentSet.weight * 0.8 * 10) / 10} lbs)`}
-              </button>
+              <div className="drop-sets-area" data-testid="drop-sets-area">
+                <div className="drop-sets-config">
+                  <label className="drop-cfg-label">Sets
+                    <input type="number" min="1" max="10" data-testid="drop-count-input"
+                      value={dropCount}
+                      onChange={e => setDropOverride({
+                        count: Math.min(10, Math.max(1, parseInt(e.target.value, 10) || 1)),
+                        reduction: dropReduction,
+                      })} />
+                  </label>
+                  <label className="drop-cfg-label">Reduce by %
+                    <input type="number" min="1" max="90" data-testid="drop-reduction-input"
+                      value={dropReduction}
+                      onChange={e => setDropOverride({
+                        count: dropCount,
+                        reduction: Math.min(90, Math.max(1, parseInt(e.target.value, 10) || 1)),
+                      })} />
+                  </label>
+                  {dropTemplates.map(t => (
+                    <button key={t.id} type="button" className="drop-template-chip"
+                      data-testid="drop-template-chip"
+                      title={`${t.set_count} sets at −${t.reduction_percent}%`}
+                      onClick={() => setDropOverride({ count: t.set_count, reduction: t.reduction_percent })}>
+                      {t.name}
+                    </button>
+                  ))}
+                  <button type="button" className="drop-template-save" data-testid="drop-template-save"
+                    onClick={saveDropTemplate}>Save as template</button>
+                </div>
+                <button type="button" className="drop-sets-btn" data-testid="drop-sets-btn"
+                  onClick={handleDropSets} disabled={dropSaving}>
+                  {dropSaving ? 'Adding…' : `+${dropCount} drop sets −${dropReduction}% (${dropWeight} lbs)`}
+                </button>
+              </div>
             )}
           </div>
         )}

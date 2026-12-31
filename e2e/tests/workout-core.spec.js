@@ -1,5 +1,6 @@
 // Phase 3-1: the active-workout core — search fix, set-type chips,
-// drop-set quick-add, previous-session values, rest-timer default.
+// drop-set quick-add (configurable + templates), trend squares,
+// rest-timer default.
 const { test, expect } = require('@playwright/test');
 const { USER, today, apiLogin, api, cancelActive, exerciseId, preparePage, openApp } = require('./helpers');
 
@@ -93,14 +94,14 @@ test.describe('workout core (3-1)', () => {
     await cancelActive(request, token);
   });
 
-  test('previous-session values: summary row, tap-to-copy, ghost placeholders', async ({ page, request }) => {
+  test('trend squares: history sparklines with tap-to-copy, ghost placeholders', async ({ page, request }) => {
     const bench = await exerciseId(request, 'Bench Press');
     const name = `E2E Prev ${Date.now()}`;
-    const { routine } = await api(request, token, 'POST', '/routines', {
+    await api(request, token, 'POST', '/routines', {
       name, exercises: [{ exercise_id: bench, order_index: 1, target_sets: 1, target_reps_min: 8, target_reps_max: 8 }],
     });
 
-    // Session 1: log one set and finish, so session 2 has a "last time".
+    // Session 1: log one set and finish, so session 2 has history to trend.
     await preparePage(page, token);
     await openApp(page);
     await page.getByPlaceholder('Search routines…').fill(name);
@@ -112,26 +113,67 @@ test.describe('workout core (3-1)', () => {
     await page.getByRole('button', { name: 'Finish workout' }).click();
     await page.locator('.modal-content').getByRole('button', { name: /^Finish (Workout|Anyway)$/ }).click();
 
-    // Session 2: the same routine shows the previous sets.
+    // Session 2: the two trend squares show the logged values; tapping the
+    // weight square copies 95 into the field. Nothing logs itself.
     await openApp(page);
     await page.getByPlaceholder('Search routines…').fill(name);
     card = page.locator('div').filter({ hasText: name }).filter({ has: page.getByRole('button', { name: 'Start Workout' }) }).last();
     await card.getByRole('button', { name: 'Start Workout' }).click();
 
-    const row = page.getByTestId('prev-sets-row');
-    await expect(row).toContainText('Last time:');
-    await expect(row).toContainText('8 × 95 lbs');
+    const squares = page.getByTestId('trend-squares');
+    await expect(squares).toBeVisible();
+    await expect(page.getByTestId('trend-square-weight')).toContainText('95');
+    await expect(page.getByTestId('trend-square-reps')).toContainText('8');
 
-    // Ghost placeholder on the empty form.
+    // Ghost placeholder on the empty form (previous-session values).
     await expect(page.getByPlaceholder(/^Reps/)).toHaveAttribute('placeholder', 'Reps (last 8)');
     await expect(page.getByPlaceholder(/^Weight/)).toHaveAttribute('placeholder', 'Weight (last 95)');
 
-    // Tapping the chip copies the values into the fields; nothing logs itself.
-    await page.getByTestId('prev-set-chip').first().click();
-    await expect(page.getByPlaceholder(/^Reps/)).toHaveValue('8');
+    await page.getByTestId('trend-square-weight').click();
     await expect(page.getByPlaceholder(/^Weight/)).toHaveValue('95');
     await expect(page.getByText('No sets yet')).toBeVisible();
 
+    await cancelActive(request, token);
+  });
+
+  test('drop-set templates: a saved preset changes count and reduction', async ({ page, request }) => {
+    // Save a template through the API: 2 sets at −30%.
+    const created = await api(request, token, 'POST', '/users/me/drop-set-templates', {
+      name: `E2E Drop ${Date.now()}`, set_count: 2, reduction_percent: 30,
+    });
+    expect(created.id).toBeTruthy();
+
+    const bench = await exerciseId(request, 'Bench Press');
+    const name = `E2E DropTpl ${Date.now()}`;
+    await api(request, token, 'POST', '/routines', {
+      name, exercises: [{ exercise_id: bench, order_index: 1, target_sets: 4, target_reps_min: 10, target_reps_max: 10 }],
+    });
+
+    await preparePage(page, token);
+    await openApp(page);
+    await page.getByPlaceholder('Search routines…').fill(name);
+    const card = page.locator('div').filter({ hasText: name }).filter({ has: page.getByRole('button', { name: 'Start Workout' }) }).last();
+    await card.getByRole('button', { name: 'Start Workout' }).click();
+
+    await page.getByPlaceholder(/^Reps/).fill('10');
+    await page.getByPlaceholder(/^Weight/).fill('100');
+    await page.getByRole('button', { name: 'Complete Set' }).click();
+
+    // The default button is 3 sets at −20%; the template chip switches it.
+    const btn = page.getByTestId('drop-sets-btn');
+    await expect(btn).toContainText('+3 drop sets −20%');
+    await page.getByTestId('drop-template-chip').filter({ hasText: created.name }).click();
+    await expect(btn).toContainText('+2 drop sets −30% (70 lbs)');
+    await btn.click();
+    await expect(page.locator('.set-entry', { hasText: '(drop)' })).toHaveCount(2);
+
+    const active = await api(request, token, 'GET', '/workouts/active');
+    const drops = active.exercises[0].logged_sets.filter(s => s.set_type === 'drop');
+    expect(drops).toHaveLength(2);
+    for (const s of drops) expect(Number(s.weight_used)).toBe(70);
+
+    // Clean up the template.
+    await api(request, token, 'DELETE', `/users/me/drop-set-templates/${created.id}`);
     await cancelActive(request, token);
   });
 

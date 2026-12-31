@@ -20,7 +20,7 @@ async function getProfile(req, res) {
          log_set_button_position, tempo_countdown_beeps,
          tempo_click_track_enabled, tempo_track_with_timers,
          exercise_video_visible, exercise_video_demo,
-         rest_default_seconds
+         rest_default_seconds, drop_set_default_count, drop_set_default_reduction
        FROM users WHERE id = $1`,
       [req.user.userId]
     );
@@ -326,6 +326,9 @@ const PREFERENCE_RULES = {
   exercise_video_demo:       v => ['male', 'female'].includes(v),
   // Phase 3-1: global fallback for the post-set rest timer (seconds, 0-600).
   rest_default_seconds:      v => Number.isInteger(v) && v >= 0 && v <= 600,
+  // Phase 3-1 fix: drop-set quick-add is user-configurable, not hardcoded.
+  drop_set_default_count:    v => Number.isInteger(v) && v >= 1 && v <= 10,
+  drop_set_default_reduction: v => Number.isInteger(v) && v >= 1 && v <= 90,
 };
 
 async function updatePreferences(req, res) {
@@ -358,7 +361,7 @@ async function updatePreferences(req, res) {
        RETURNING reorder_mode, previous_notes_scope, tempo_visual_enabled, tempo_audio_enabled, timezone,
                  workout_age_limit_hours, pause_note_minutes, log_set_button_position, tempo_countdown_beeps,
                  tempo_click_track_enabled, tempo_track_with_timers, exercise_video_visible, exercise_video_demo,
-                 rest_default_seconds`,
+                 rest_default_seconds, drop_set_default_count, drop_set_default_reduction`,
       values
     );
     res.json(result.rows[0]);
@@ -430,8 +433,71 @@ async function deleteTempoTemplate(req, res) {
   }
 }
 
+// ── Drop-set templates (Phase 3-1 fix; same pattern as tempo templates) ──
+// GET /users/me/drop-set-templates
+async function listDropSetTemplates(req, res) {
+  try {
+    const result = await pool.query(
+      `SELECT id, name, set_count, reduction_percent, created_at
+       FROM drop_set_templates WHERE user_id = $1 ORDER BY name ASC`,
+      [req.user.userId]
+    );
+    res.json({ templates: result.rows });
+  } catch (err) {
+    console.error('listDropSetTemplates error:', err);
+    res.status(500).json({ error: 'Failed to load drop-set templates' });
+  }
+}
+
+// POST /users/me/drop-set-templates  { name, set_count, reduction_percent }
+async function createDropSetTemplate(req, res) {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  if (!name) return res.status(400).json({ error: 'name is required' });
+
+  const setCount = req.body?.set_count;
+  const reduction = req.body?.reduction_percent;
+  if (!Number.isInteger(setCount) || setCount < 1 || setCount > 10) {
+    return res.status(400).json({ error: 'set_count must be a whole number 1-10' });
+  }
+  if (!Number.isInteger(reduction) || reduction < 1 || reduction > 90) {
+    return res.status(400).json({ error: 'reduction_percent must be a whole number 1-90' });
+  }
+
+  try {
+    const result = await pool.query(
+      `INSERT INTO drop_set_templates (user_id, name, set_count, reduction_percent)
+       VALUES ($1, $2, $3, $4)
+       RETURNING id, name, set_count, reduction_percent, created_at`,
+      [req.user.userId, name.slice(0, 100), setCount, reduction]
+    );
+    res.status(201).json(result.rows[0]);
+  } catch (err) {
+    console.error('createDropSetTemplate error:', err);
+    res.status(500).json({ error: 'Failed to save drop-set template' });
+  }
+}
+
+// DELETE /users/me/drop-set-templates/:id — only the owner's own template
+async function deleteDropSetTemplate(req, res) {
+  const id = parseInt(req.params.id, 10);
+  if (!id) return res.status(400).json({ error: 'Invalid template id' });
+
+  try {
+    const result = await pool.query(
+      'DELETE FROM drop_set_templates WHERE id = $1 AND user_id = $2 RETURNING id',
+      [id, req.user.userId]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Template not found' });
+    res.json({ ok: true, deleted_id: id });
+  } catch (err) {
+    console.error('deleteDropSetTemplate error:', err);
+    res.status(500).json({ error: 'Failed to delete drop-set template' });
+  }
+}
+
 module.exports = {
   getProfile, updateProfile, updateProfilePicture, removeProfilePicture,
   updatePreferences, listTempoTemplates, createTempoTemplate, deleteTempoTemplate,
+  listDropSetTemplates, createDropSetTemplate, deleteDropSetTemplate,
   updatePassword, verifyEmail, resendVerification, adminVerifyUser
 };

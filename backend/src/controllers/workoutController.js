@@ -2010,12 +2010,44 @@ const findOrCreateExercise = async (req, res) => {
   }
 };
 
+// ── Exercise history for the trend squares (Phase 3-1 fix) ──
+// GET /workouts/exercises/:id/history — the caller's most recent completed
+// sessions containing this exercise, oldest first, for sparklines. Each
+// session carries its logged sets (reps/weight) and date.
+async function getExerciseHistory(req, res) {
+  const exerciseId = parseInt(req.params.id, 10);
+  if (!exerciseId) return res.status(400).json({ error: 'Invalid exercise id' });
+
+  try {
+    const result = await pool.query(
+      `SELECT w.id AS workout_id, w.workout_date,
+              json_agg(json_build_object('reps', ws.reps_completed, 'weight', ws.weight_used)
+                       ORDER BY ws.set_number) AS sets
+       FROM workout_exercises we
+       JOIN (SELECT * FROM workouts WHERE deleted_at IS NULL) w ON we.workout_id = w.id
+       JOIN (SELECT * FROM workout_sets WHERE deleted_at IS NULL) ws ON we.id = ws.workout_exercise_id
+       WHERE w.user_id = $1 AND we.exercise_id = $2
+         AND w.status = 'completed' AND ws.reps_completed IS NOT NULL
+       GROUP BY w.id, w.workout_date
+       ORDER BY w.workout_date DESC, w.id DESC
+       LIMIT 8`,
+      [req.user.userId, exerciseId]
+    );
+    // Oldest first so the sparkline reads left-to-right as time passes.
+    res.json({ sessions: result.rows.reverse() });
+  } catch (err) {
+    console.error('getExerciseHistory error:', err);
+    res.status(500).json({ error: 'Failed to load exercise history' });
+  }
+}
+
 module.exports = {
   updateExerciseTargets,
   updateWorkoutSet,
   searchExercises,
   getExerciseCredits,
   getExerciseById,
+  getExerciseHistory,
   browseExercises,
   logWorkout,
   getWorkouts,

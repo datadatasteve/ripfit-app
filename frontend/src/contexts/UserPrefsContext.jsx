@@ -21,6 +21,10 @@ export const DEFAULT_USER_PREFS = {
   // Phase 3-1: global fallback for the post-set rest timer, in seconds
   // (migration 043; 0-600). The per-exercise override in the timer bar wins.
   rest_default_seconds: 60,
+  // Phase 3-1 fix: drop-set quick-add defaults (migration 044). Count 1-10
+  // sets, reduction 1-90 percent off the parent set's weight.
+  drop_set_default_count: 3,
+  drop_set_default_reduction: 20,
 };
 
 /** Allowed values; the server rejects anything else (migration 033). */

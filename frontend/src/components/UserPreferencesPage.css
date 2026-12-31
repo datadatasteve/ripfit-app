@@ -512,3 +512,35 @@
 .prefs-radio-group:disabled {
   opacity: 0.6;
 }
+
+/* Phase 3-1 fix: drop-set template manager (App Settings). */
+.drop-template-list {
+  list-style: none;
+  margin: 6px 0;
+  padding: 0;
+}
+
+.drop-template-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: var(--font-size-sm);
+}
+
+.drop-template-form {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  margin-top: 6px;
+}
+
+.drop-template-form input[type="text"] {
+  flex: 1;
+  min-width: 0;
+}
+
+.drop-template-form input[type="number"] {
+  width: 60px;
+}

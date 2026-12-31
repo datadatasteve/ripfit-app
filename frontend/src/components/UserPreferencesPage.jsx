@@ -542,6 +542,42 @@ export default function UserPreferencesPage({ onBack }) {
                 <p className="prefs-hint">How long the rest timer runs after a logged set when the routine and the exercise don't set their own cooldown. The per-exercise override in the workout still wins.</p>
               </div>
 
+              {/* Phase 3-1 fix: drop-set quick-add defaults and templates
+                  (migration 044). The same controls live mid-workout. */}
+              <div className="prefs-field-group">
+                <label htmlFor="pref-drop-count">Drop sets: number of sets</label>
+                <select
+                  id="pref-drop-count"
+                  className="prefs-select"
+                  value={prefs.drop_set_default_count}
+                  onChange={e => savePref({ drop_set_default_count: Number(e.target.value) })}
+                  disabled={!prefsLoaded}
+                >
+                  {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map(n => (
+                    <option key={n} value={n}>{n}{n === 3 ? ' (default)' : ''}</option>
+                  ))}
+                </select>
+                <p className="prefs-hint">How many drop sets the one-tap drop-set button logs.</p>
+              </div>
+
+              <div className="prefs-field-group">
+                <label htmlFor="pref-drop-reduction">Drop sets: reduce weight by (%)</label>
+                <select
+                  id="pref-drop-reduction"
+                  className="prefs-select"
+                  value={prefs.drop_set_default_reduction}
+                  onChange={e => savePref({ drop_set_default_reduction: Number(e.target.value) })}
+                  disabled={!prefsLoaded}
+                >
+                  {[5, 10, 15, 20, 25, 30, 40, 50].map(p => (
+                    <option key={p} value={p}>{p}%{p === 20 ? ' (default)' : ''}</option>
+                  ))}
+                </select>
+                <p className="prefs-hint">Percentage taken off the parent set's weight for each drop set.</p>
+              </div>
+
+              <DropSetTemplateManager />
+
               <div className="prefs-field-group">
                 <label htmlFor="pref-age-limit">Auto-cancel and resume window (hours)</label>
                 <select
@@ -831,6 +867,94 @@ function WeightLossCalc({ details, unit }) {
     <div className={`prefs-calc ${aggressive ? 'aggressive' : ''}`}>
       <strong>~{perWeek} {unit}/week</strong> over {weeks} weeks
       {aggressive && <p className="prefs-calc-warning">That's an aggressive pace. Consider extending your timeline or consulting a registered dietitian.</p>}
+    </div>
+  );
+}
+
+/**
+ * Phase 3-1 fix: named drop-set presets (count + reduction), managed here
+ * outside a workout. The same templates appear as tap-to-apply chips on the
+ * drop-set controls inside an active workout. Mirrors the tempo-template UI.
+ */
+function DropSetTemplateManager() {
+  const [templates, setTemplates] = useState([]);
+  const [form, setForm] = useState({ name: '', set_count: 3, reduction_percent: 20 });
+  const [msg, setMsg] = useState('');
+
+  const load = useCallback(async () => {
+    try {
+      const res = await fetch(`${API_BASE}/users/me/drop-set-templates`, {
+        headers: { Authorization: `Bearer ${token()}` },
+      });
+      if (res.ok) setTemplates((await res.json()).templates || []);
+    } catch { /* leave the list as-is */ }
+  }, []);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function addTemplate(e) {
+    e.preventDefault();
+    setMsg('');
+    try {
+      const res = await fetch(`${API_BASE}/users/me/drop-set-templates`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token()}` },
+        body: JSON.stringify({
+          name: form.name,
+          set_count: Number(form.set_count),
+          reduction_percent: Number(form.reduction_percent),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      setForm({ name: '', set_count: 3, reduction_percent: 20 });
+      await load();
+    } catch (err) {
+      setMsg(err.message || 'Failed to save template');
+    }
+  }
+
+  async function removeTemplate(id) {
+    try {
+      await fetch(`${API_BASE}/users/me/drop-set-templates/${id}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${token()}` },
+      });
+      await load();
+    } catch { /* leave the list as-is */ }
+  }
+
+  return (
+    <div className="prefs-field-group" data-testid="drop-template-manager">
+      <label>Drop-set templates</label>
+      <p className="prefs-hint">Named count + reduction presets. They appear as chips on the drop-set controls during a workout.</p>
+      {templates.length > 0 && (
+        <ul className="drop-template-list">
+          {templates.map(t => (
+            <li key={t.id}>
+              <span>{t.name} — {t.set_count} sets at −{t.reduction_percent}%</span>
+              <button type="button" className="prefs-btn-secondary" onClick={() => removeTemplate(t.id)}
+                aria-label={`Delete template ${t.name}`}>Delete</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form className="drop-template-form" onSubmit={addTemplate}>
+        <input
+          type="text" placeholder="Template name" aria-label="Template name" required
+          value={form.name} onChange={e => setForm(f => ({ ...f, name: e.target.value }))}
+        />
+        <input
+          type="number" min="1" max="10" aria-label="Template set count"
+          value={form.set_count} onChange={e => setForm(f => ({ ...f, set_count: e.target.value }))}
+        />
+        <input
+          type="number" min="1" max="90" aria-label="Template reduction percent"
+          value={form.reduction_percent} onChange={e => setForm(f => ({ ...f, reduction_percent: e.target.value }))}
+        />
+        <button type="submit" className="prefs-btn-secondary">Add</button>
+      </form>
+      {msg && <p className="prefs-msg error">{msg}</p>}
     </div>
   );
 }
