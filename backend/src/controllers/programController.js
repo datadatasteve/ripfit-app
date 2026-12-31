@@ -483,7 +483,7 @@ const startProgramWorkout = async (req, res) => {
     // Use existing routine start logic — get template exercises
     const templateResult = await client.query(
       `SELECT re.exercise_id, re.order_index, re.target_sets, re.target_reps_min, re.target_reps_max,
-              re.target_weight, re.superset_group, re.notes, re.cooldown_seconds,
+              re.target_weight, re.superset_group, re.notes, re.cooldown_seconds, re.role,
               re.overload_strategy, re.overload_increment, re.overload_schedule, re.overload_week_targets,
               re.tempo_eccentric, re.tempo_pause, re.tempo_concentric,
               re.target_rpe, re.micro_overload,
@@ -538,10 +538,10 @@ const startProgramWorkout = async (req, res) => {
     for (const ex of templateResult.rows) {
       const lastPerf = lastWorkoutData?.exercises.find(le => le.exercise_id === ex.exercise_id);
       const exResult = await client.query(
-        `INSERT INTO workout_exercises (workout_id, exercise_id, order_index, exercise_notes, target_sets, target_reps_min, target_reps_max, target_weight, target_rpe)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING *`,
+        `INSERT INTO workout_exercises (workout_id, exercise_id, order_index, exercise_notes, target_sets, target_reps_min, target_reps_max, target_weight, target_rpe, role)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *`,
         [workout.id, ex.exercise_id, ex.order_index, ex.notes, ex.target_sets || null, ex.target_reps_min || null, ex.target_reps_max || null, ex.target_weight || null,
-         ex.target_rpe ?? null]
+         ex.target_rpe ?? null, ex.role || null]
       );
       workoutExercises.push({
         ...exResult.rows[0],

@@ -79,6 +79,8 @@ export default function RoutineDetail({ routineId, activeWorkout, onBack, onEdit
                 <li key={ex.id} className={`routine-detail-row ${ex.superset_group != null ? 'in-superset' : ''}`}>
                   <div className="routine-detail-name">
                     {ex.superset_group != null && <span className="ss-badge">{supersetLabel(ex.superset_group)}</span>}
+                    {ex.role === 'warmup' && <span className="role-badge role-warmup">Warm-up</span>}
+                    {ex.role === 'cooldown' && <span className="role-badge role-cooldown">Cool-down</span>}
                     <strong>{ex.exercise_name}</strong>
                     <span className="routine-detail-muted"> · {ex.category}</span>
                   </div>

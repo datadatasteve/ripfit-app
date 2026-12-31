@@ -542,6 +542,24 @@ export default function UserPreferencesPage({ onBack }) {
                 <p className="prefs-hint">How long the rest timer runs after a logged set when the routine and the exercise don't set their own cooldown. The per-exercise override in the workout still wins.</p>
               </div>
 
+              {/* Item 4: what the post-workout set comparison uses as its
+                  target (migration 045). Nothing is highlighted mid-workout. */}
+              <div className="prefs-field-group">
+                <label htmlFor="pref-target-source">Set target source</label>
+                <select
+                  id="pref-target-source"
+                  className="prefs-select"
+                  value={prefs.set_target_source}
+                  onChange={e => savePref({ set_target_source: e.target.value })}
+                  disabled={!prefsLoaded}
+                >
+                  <option value="stored">Stored target (default)</option>
+                  <option value="previous">Previous session</option>
+                  <option value="off">Off — don't compare</option>
+                </select>
+                <p className="prefs-hint">What your logged sets are compared against after a workout: the target saved on the routine/exercise, the numbers from your last session of that exercise, or no comparison. Warm-up and cool-down exercises are never compared, and sets you've tagged yourself (warm-up, drop, failure) keep your tag.</p>
+              </div>
+
               {/* Phase 3-1 fix: drop-set quick-add defaults and templates
                   (migration 044). The same controls live mid-workout. */}
               <div className="prefs-field-group">

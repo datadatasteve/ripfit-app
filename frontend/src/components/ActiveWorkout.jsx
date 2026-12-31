@@ -531,6 +531,22 @@ function FreeLiftTitleModal({ onStart, onClose }) {
 
 export default function ActiveWorkout({ activeWorkout, setActiveWorkout, workoutSummary, setWorkoutSummary, showNavClock, setShowNavClock, hubView, setHubView, selectedProgramId, setSelectedProgramId, onViewWorkout, onViewProgramStats, activeMeditation, setActiveMeditation }) {
   const [token, setToken] = useState(localStorage.getItem('ripfit_token'));
+
+  // Item 4 (migration 045): the post-finish set-vs-target comparison. Fetched
+  // once when a summary appears; by design nothing is highlighted mid-workout.
+  const [targetAnalysis, setTargetAnalysis] = useState(null);
+  useEffect(() => {
+    if (!workoutSummary?.workout_id) { setTargetAnalysis(null); return; }
+    const ctrl = new AbortController();
+    fetch(`${API_BASE}/workouts/${workoutSummary.workout_id}/target-analysis`, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('ripfit_token')}` },
+      signal: ctrl.signal,
+    })
+      .then(res => (res.ok ? res.json() : null))
+      .then(data => setTargetAnalysis(data))
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [workoutSummary?.workout_id]);
   const [routines, setRoutines] = useState([]);
   const [selectedRoutine, setSelectedRoutine] = useState(null);
   const [loading, setLoading] = useState(false);
@@ -930,6 +946,7 @@ export default function ActiveWorkout({ activeWorkout, setActiveWorkout, workout
         exercises: [...activeWorkout.exercises]
           .sort((a, b) => (a.order_index || 0) - (b.order_index || 0))
           .map(ex => ({
+            workout_exercise_id: ex.id,
             exercise_name: ex.exercise_name,
             exercise_id: ex.exercise_id,
             category: ex.category,
@@ -1095,6 +1112,29 @@ export default function ActiveWorkout({ activeWorkout, setActiveWorkout, workout
                 {ex.category !== 'Cardio' && ex.target_sets && (ex.logged_sets?.length || 0) < ex.target_sets && (
                   <p className="sets-caution">Completed {ex.logged_sets?.length || 0} of {ex.target_sets} sets</p>
                 )}
+                {/* Item 4: neutral post-finish comparison against the chosen
+                    target source. Never shown mid-workout. */}
+                {(() => {
+                  const a = (targetAnalysis?.exercises || []).find(e => e.workout_exercise_id === ex.workout_exercise_id);
+                  if (!a?.target) return null;
+                  const s = a.summary;
+                  const parts = [];
+                  if (s.hit) parts.push(`${s.hit} hit`);
+                  if (s.exceeded) parts.push(`${s.exceeded} above target`);
+                  if (s.missed) parts.push(`${s.missed} short of target`);
+                  if (targetAnalysis.target_source === 'previous' && s.unlogged) {
+                    parts.push(`${s.unlogged} set${s.unlogged === 1 ? '' : 's'} beyond last session`);
+                  }
+                  if (parts.length === 0) return null;
+                  const targetLabel = a.target.sets
+                    ? 'vs last session'
+                    : `target ${a.target.target_sets ?? '?'} × ${formatRepRange(a.target.target_reps_min, a.target.target_reps_max) || '?'}`;
+                  return (
+                    <p className="summary-target-line" data-testid="summary-target-line">
+                      {targetLabel}: {parts.join(' · ')}
+                    </p>
+                  );
+                })()}
                 {ex.exercise_notes && (
                   <p className="summary-notes">{ex.exercise_notes}</p>
                 )}
@@ -2949,6 +2989,33 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
     }
   };
 
+  // Warm-up / cool-down tag on the current exercise (migration 045, Steve's
+  // item 4): tag any exercise of the session, post-hoc. Tapping the active
+  // tag again clears it.
+  const [roleSaving, setRoleSaving] = useState(false);
+  const toggleRole = async (role) => {
+    if (roleSaving) return;
+    const next = currentExercise.role === role ? null : role;
+    setRoleSaving(true);
+    try {
+      const res = await fetch(`${API_BASE}/workouts/${workout.workout.id}/exercises/${currentExercise.id}/role`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('ripfit_token')}` },
+        body: JSON.stringify({ role: next }),
+      });
+      if (!res.ok) throw new Error(`role update failed (${res.status})`);
+      const exId = currentExercise.id;
+      setActiveWorkout(prev => (prev ? {
+        ...prev,
+        exercises: prev.exercises.map(ex => (ex.id === exId ? { ...ex, role: next } : ex)),
+      } : prev));
+    } catch (err) {
+      console.error('Failed to update exercise role:', err);
+    } finally {
+      setRoleSaving(false);
+    }
+  };
+
   // Free Lift (or any workout) started with no exercises yet — render a
   // safe empty state instead of crashing on currentExercise.logged_sets.
   if (exercises.length === 0) {
@@ -3169,6 +3236,8 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
         <div className="exercise-header">
           <h3>
             {supersetMembers.length >= 2 && <span className="ss-badge">{supersetLabel(supersetGroup)}</span>}
+            {currentExercise.role === 'warmup' && <span className="role-badge role-warmup">Warm-up</span>}
+            {currentExercise.role === 'cooldown' && <span className="role-badge role-cooldown">Cool-down</span>}
             {currentExercise.exercise_name}
           </h3>
           <div className="aw-ex-actions">
@@ -3179,6 +3248,26 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
             <button data-tooltip="Add Exercise" type="button" className="aw-ex-action" onClick={() => setShowAddExercise(true)}
               aria-label="Add Exercise">+</button>
           </div>
+        </div>
+        {/* Warm-up / cool-down tagging (migration 045). Tap to tag, tap the
+            active one again to clear. */}
+        <div className="aw-role-tags" role="group" aria-label="Warm-up / cool-down tag">
+          <button
+            type="button"
+            data-testid="role-tag-warmup"
+            aria-pressed={currentExercise.role === 'warmup'}
+            className={`aw-role-chip ${currentExercise.role === 'warmup' ? 'active' : ''}`}
+            onClick={() => toggleRole('warmup')}
+            disabled={roleSaving}
+          >Warm-up</button>
+          <button
+            type="button"
+            data-testid="role-tag-cooldown"
+            aria-pressed={currentExercise.role === 'cooldown'}
+            className={`aw-role-chip ${currentExercise.role === 'cooldown' ? 'active' : ''}`}
+            onClick={() => toggleRole('cooldown')}
+            disabled={roleSaving}
+          >Cool-down</button>
         </div>
         {/* The rest countdown lives on this always-present line, so starting it
             never pushes the Log Set button down the page. */}
@@ -3984,6 +4073,8 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
                   <div className="exercise-info">
                     <strong>
                       {ex.template?.superset_group != null && <span className="ss-badge">{supersetLabel(ex.template.superset_group)}</span>}
+                      {ex.role === 'warmup' && <span className="role-badge role-warmup">Warm-up</span>}
+                      {ex.role === 'cooldown' && <span className="role-badge role-cooldown">Cool-down</span>}
                       {ex.exercise_name}
                       {ex.exercise_notes && <span className="notes-indicator" title="Has notes">📝</span>}
                     </strong>

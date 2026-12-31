@@ -20,7 +20,8 @@ async function getProfile(req, res) {
          log_set_button_position, tempo_countdown_beeps,
          tempo_click_track_enabled, tempo_track_with_timers,
          exercise_video_visible, exercise_video_demo,
-         rest_default_seconds, drop_set_default_count, drop_set_default_reduction
+         rest_default_seconds, drop_set_default_count, drop_set_default_reduction,
+         set_target_source
        FROM users WHERE id = $1`,
       [req.user.userId]
     );
@@ -329,6 +330,8 @@ const PREFERENCE_RULES = {
   // Phase 3-1 fix: drop-set quick-add is user-configurable, not hardcoded.
   drop_set_default_count:    v => Number.isInteger(v) && v >= 1 && v <= 10,
   drop_set_default_reduction: v => Number.isInteger(v) && v >= 1 && v <= 90,
+  // Item 4: what auto set-tagging compares logged sets against.
+  set_target_source:         v => ['stored', 'previous', 'off'].includes(v),
 };
 
 async function updatePreferences(req, res) {
@@ -361,7 +364,8 @@ async function updatePreferences(req, res) {
        RETURNING reorder_mode, previous_notes_scope, tempo_visual_enabled, tempo_audio_enabled, timezone,
                  workout_age_limit_hours, pause_note_minutes, log_set_button_position, tempo_countdown_beeps,
                  tempo_click_track_enabled, tempo_track_with_timers, exercise_video_visible, exercise_video_demo,
-                 rest_default_seconds, drop_set_default_count, drop_set_default_reduction`,
+                 rest_default_seconds, drop_set_default_count, drop_set_default_reduction,
+                 set_target_source`,
       values
     );
     res.json(result.rows[0]);

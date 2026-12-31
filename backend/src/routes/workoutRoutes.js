@@ -74,6 +74,8 @@ router.put('/:workoutId/exercises/order', authenticate, workoutController.reorde
 
 router.post('/:workoutId/exercises', authenticate, workoutController.addExerciseToWorkout);
 router.put('/:workoutId/exercises/:exerciseId/targets', authenticate, workoutController.updateExerciseTargets);
+router.put('/:workoutId/exercises/:exerciseId/role', authenticate, workoutController.updateExerciseRole);
+router.get('/:workoutId/target-analysis', authenticate, workoutController.getTargetAnalysis);
 router.delete('/:workoutId/exercises/:exerciseId', authenticate, workoutController.deleteExerciseFromWorkout);
 router.put('/:workoutId/exercises/:exerciseId/notes', authenticate, workoutController.updateExerciseNotes);
 router.post('/:workoutId/exercises/:exerciseId/cardio-segments', authenticate, workoutController.logCardioSegment);

@@ -25,6 +25,7 @@ function toEditorExercise(ex) {
     target_reps_max: ex.target_reps_max ?? '',
     target_weight: ex.target_weight ?? '',
     cooldown_seconds: ex.cooldown_seconds ?? '',
+    role: ex.role ?? null,
     superset_group: ex.superset_group ?? null,
     notes: ex.notes || '',
     overload_strategy: ex.overload_strategy || 'none',
@@ -204,6 +205,12 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
     exitSelectMode();
   };
 
+  // Bulk warm-up / cool-down tagging (Steve item 4): several rows at once.
+  const setRoleForSelected = role => {
+    setExercises(prev => prev.map(ex => (selectedKeys.has(ex._key) ? { ...ex, role } : ex)));
+    exitSelectMode();
+  };
+
   const selectedCount = selectedKeys.size;
   const selectedHasGroup = exercises.some(ex => selectedKeys.has(ex._key) && ex.superset_group != null);
 
@@ -329,6 +336,7 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
               target_reps_max: repsMax ?? repsMin,
               target_weight: ex.target_weight ? parseFloat(ex.target_weight) : null,
               cooldown_seconds: String(ex.cooldown_seconds ?? '').trim() !== '' ? parseInt(ex.cooldown_seconds) : null,
+              role: ex.role ?? null,
               superset_group: ex.superset_group ?? null,
               notes: ex.notes || null,
               // Sent explicitly (including nulls) so clearing a value in the
@@ -452,6 +460,15 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
               Unlink
             </button>
           )}
+          <button type="button" className="rb-ss-btn rb-ss-btn-secondary" onClick={() => setRoleForSelected('warmup')} disabled={selectedCount < 1}>
+            Mark as Warm-up
+          </button>
+          <button type="button" className="rb-ss-btn rb-ss-btn-secondary" onClick={() => setRoleForSelected('cooldown')} disabled={selectedCount < 1}>
+            Mark as Cool-down
+          </button>
+          <button type="button" className="rb-ss-btn rb-ss-btn-secondary" onClick={() => setRoleForSelected(null)} disabled={selectedCount < 1}>
+            Clear tag
+          </button>
         </div>
       )}
 
@@ -490,9 +507,22 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
                   >
                     <strong>
                       {ex.superset_group != null && <span className="ss-badge">{supersetLabel(ex.superset_group)}</span>}
+                      {ex.role === 'warmup' && <span className="role-badge role-warmup">Warm-up</span>}
+                      {ex.role === 'cooldown' && <span className="role-badge role-cooldown">Cool-down</span>}
                       {ex.name}
                     </strong>
                     <span className="routine-builder-exercise-cat">{ex.category}</span>
+                    <select
+                      className="rb-role-select"
+                      value={ex.role || ''}
+                      onChange={e => updateExerciseField(idx, 'role', e.target.value || null)}
+                      onClick={e => e.stopPropagation()}
+                      aria-label={`${ex.name} warm-up / cool-down tag`}
+                    >
+                      <option value="">Regular exercise</option>
+                      <option value="warmup">Warm-up</option>
+                      <option value="cooldown">Cool-down</option>
+                    </select>
                   </div>
                   <button data-tooltip={`Remove ${ex.name}`} className="routine-builder-remove" onClick={() => removeExercise(idx)} aria-label={`Remove ${ex.name}`}>✕</button>
                 </div>
@@ -544,7 +574,7 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
                     <input
                       type="number" min="0"
                       inputMode="numeric"
-                      placeholder="60"
+                      placeholder="default"
                       value={ex.cooldown_seconds}
                       onChange={e => updateExerciseField(idx, 'cooldown_seconds', e.target.value)}
                     />

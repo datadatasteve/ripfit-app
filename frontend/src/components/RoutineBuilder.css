@@ -149,6 +149,39 @@
   vertical-align: middle;
 }
 
+/* Warm-up / cool-down tags — shared by builder, routine detail and active
+   workout (migration 045). */
+.role-badge {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 1px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: var(--font-weight-semibold);
+  vertical-align: middle;
+}
+
+.role-badge.role-warmup {
+  background: #f59e0b;
+  color: #1f2937;
+}
+
+.role-badge.role-cooldown {
+  background: #38bdf8;
+  color: #1f2937;
+}
+
+.rb-role-select {
+  margin-top: 4px;
+  padding: 2px 6px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  width: fit-content;
+}
+
 .rb-sticky-actions {
   position: sticky;
   bottom: 0;

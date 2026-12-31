@@ -25,6 +25,10 @@ export const DEFAULT_USER_PREFS = {
   // sets, reduction 1-90 percent off the parent set's weight.
   drop_set_default_count: 3,
   drop_set_default_reduction: 20,
+  // Item 4: target source for auto set-tagging (migration 045). 'stored' =
+  // the exercise's saved target, 'previous' = last session's numbers,
+  // 'off' = never auto-tag.
+  set_target_source: 'stored',
 };
 
 /** Allowed values; the server rejects anything else (migration 033). */

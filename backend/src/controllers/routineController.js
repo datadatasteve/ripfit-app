@@ -51,7 +51,7 @@ Return - Frontend gets: template (what routine says) + last_performance (what us
 // reset to NULL on each save (cooldown_seconds and training_type were).
 const ROUTINE_EXERCISE_COLUMNS = [
   'target_sets', 'target_reps_min', 'target_reps_max', 'target_weight', 'superset_group', 'superset_order', 'notes',
-  'cooldown_seconds', 'training_type', 'training_duration',
+  'cooldown_seconds', 'training_type', 'training_duration', 'role',
   'overload_strategy', 'overload_increment', 'overload_schedule', 'overload_week_targets',
   'tempo_eccentric', 'tempo_pause', 'tempo_concentric',
   'target_rpe', 'micro_overload',   // Phase 1A-1
@@ -92,6 +92,9 @@ function normaliseRoutineExerciseField(column, value) {
     case 'tempo_pause':
     case 'tempo_concentric':
       return toWholeOrNull(value);
+    // Warm-up / cool-down role (migration 045); anything else is "regular".
+    case 'role':
+      return value === 'warmup' || value === 'cooldown' ? value : null;
     // Phase 1A-1: invalid values are a 400 (err.statusCode), not silently dropped.
     case 'target_rpe':
       return V.take(V.rpeTarget(value));
@@ -161,7 +164,9 @@ async function insertRoutineExercise(client, routineId, ex, previous = null) {
       bind(JSON_COLUMNS.has(column) && prev !== null ? JSON.stringify(prev) : prev);
     } else {
       // Neither sent nor previously stored: let the column default apply
-      // (cooldown_seconds 60, training_type 'standard', overload 'none'/'linear').
+      // (training_type 'standard', overload 'none'/'linear'). cooldown_seconds
+      // has no default since migration 045, so DEFAULT writes NULL there and
+      // the user's global rest default applies.
       exprs.push('DEFAULT');
     }
   }
@@ -285,7 +290,7 @@ const getRoutineById = async (req, res) => {
       `SELECT 
         re.id, re.order_index, re.target_sets, re.target_reps_min, re.target_reps_max,
         re.target_weight, re.superset_group, re.notes,
-        re.cooldown_seconds, re.training_type,
+        re.cooldown_seconds, re.training_type, re.role,
         re.overload_strategy, re.overload_increment, re.overload_schedule, re.overload_week_targets,
         re.tempo_eccentric, re.tempo_pause, re.tempo_concentric,
         re.target_rpe, re.micro_overload,
@@ -455,7 +460,7 @@ const startWorkoutFromRoutine = async (req, res) => {
     // Get routine template exercises
     const templateResult = await client.query(
       `SELECT re.exercise_id, re.order_index, re.target_sets, re.target_reps_min, re.target_reps_max,
-              re.target_weight, re.superset_group, re.notes, re.cooldown_seconds,
+              re.target_weight, re.superset_group, re.notes, re.cooldown_seconds, re.role,
               re.overload_strategy, re.overload_increment, re.overload_schedule, re.overload_week_targets,
               re.tempo_eccentric, re.tempo_pause, re.tempo_concentric,
               re.target_rpe, re.micro_overload,
@@ -535,12 +540,12 @@ const startWorkoutFromRoutine = async (req, res) => {
       const exerciseResult = await client.query(
         `INSERT INTO workout_exercises (
           workout_id, exercise_id, order_index, exercise_notes,
-          target_sets, target_reps_min, target_reps_max, target_weight, target_rpe
-        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+          target_sets, target_reps_min, target_reps_max, target_weight, target_rpe, role
+        ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
         RETURNING *`,
         [workout.id, ex.exercise_id, ex.order_index, ex.notes,
          ex.target_sets || null, ex.target_reps_min || null, ex.target_reps_max || null, ex.target_weight || null,
-         ex.target_rpe ?? null]
+         ex.target_rpe ?? null, ex.role || null]
       );
 
       workoutExercises.push({
@@ -557,6 +562,7 @@ const startWorkoutFromRoutine = async (req, res) => {
           target_weight: ex.target_weight,
           superset_group: ex.superset_group,
           cooldown_seconds: ex.cooldown_seconds,
+          role: ex.role ?? null,
           notes: ex.notes,
           overload_strategy: ex.overload_strategy,
           overload_increment: ex.overload_increment,

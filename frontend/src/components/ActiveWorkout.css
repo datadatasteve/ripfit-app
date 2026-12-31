@@ -1771,6 +1771,33 @@
   .aw-superset-member { flex: 1 1 0; min-width: 200px; }
 }
 
+/* ── Warm-up / cool-down tags (migration 045) ── */
+.aw-role-tags {
+  display: flex;
+  gap: 6px;
+  margin: 4px 0 8px;
+}
+.aw-role-chip {
+  padding: 4px 12px;
+  min-height: 32px;
+  border: 1px solid var(--border-color);
+  border-radius: 999px;
+  background: var(--bg-secondary);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+.aw-role-chip.active { font-weight: 600; color: #1f2937; border-color: transparent; }
+.aw-role-chip.active[data-testid='role-tag-warmup'] { background: #f59e0b; }
+.aw-role-chip.active[data-testid='role-tag-cooldown'] { background: #38bdf8; }
+
+/* Neutral post-finish target comparison line (migration 045). */
+.summary-target-line {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
+}
+
 /* ── In-workout set correction (Patch 001) ── */
 .set-entry-editable { cursor: pointer; }
 .set-entry-editable:hover { border-color: var(--color-primary); }

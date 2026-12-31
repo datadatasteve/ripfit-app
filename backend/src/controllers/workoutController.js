@@ -520,7 +520,7 @@ const logWorkout = async (req, res) => {
 
     // Process each exercise
     for (let i = 0; i < exercises.length; i++) {
-      const { exercise_id, exercise_notes, sets } = exercises[i];
+      const { exercise_id, exercise_notes, sets, role } = exercises[i];
 
       if (!exercise_id || !sets || sets.length === 0) {
         throw new Error(`Exercise at index ${i} missing exercise_id or sets`);
@@ -528,10 +528,11 @@ const logWorkout = async (req, res) => {
 
       // Create workout_exercise entry
       const exerciseResult = await client.query(
-        `INSERT INTO workout_exercises (workout_id, exercise_id, order_index, exercise_notes)
-         VALUES ($1, $2, $3, $4)
+        `INSERT INTO workout_exercises (workout_id, exercise_id, order_index, exercise_notes, role)
+         VALUES ($1, $2, $3, $4, $5)
          RETURNING *`,
-        [workout.id, exercise_id, i + 1, exercise_notes || null]
+        [workout.id, exercise_id, i + 1, exercise_notes || null,
+         role === 'warmup' || role === 'cooldown' ? role : null]
       );
 
       const workoutExercise = exerciseResult.rows[0];
@@ -994,6 +995,8 @@ const deleteExerciseFromWorkout = async (req, res) => {
 const addExerciseToWorkout = async (req, res) => {
   const { workoutId } = req.params;
   const { exercise_id, order_index, exercise_notes, target_sets, target_weight } = req.body;
+  // Warm-up / cool-down tag on the slot (migration 045); anything else = regular.
+  const role = req.body.role === 'warmup' || req.body.role === 'cooldown' ? req.body.role : null;
   // A lone min or max is a single target.
   const repsMin = req.body.target_reps_min || req.body.target_reps_max || null;
   const repsMax = req.body.target_reps_max || req.body.target_reps_min || null;
@@ -1017,11 +1020,11 @@ const addExerciseToWorkout = async (req, res) => {
     const g = k => (req.body[k] === undefined || req.body[k] === '' ? null : req.body[k]);
     const result = await pool.query(
       `INSERT INTO workout_exercises (workout_id, exercise_id, order_index, exercise_notes, target_sets, target_reps_min, target_reps_max, target_weight,
-         goal_duration_seconds, goal_distance, goal_distance_unit, goal_pace, goal_pace_unit, goal_laps, goal_lap_distance, target_rpe)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16) RETURNING *`,
+         goal_duration_seconds, goal_distance, goal_distance_unit, goal_pace, goal_pace_unit, goal_laps, goal_lap_distance, target_rpe, role)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17) RETURNING *`,
       [workoutId, exercise_id, order_index, exercise_notes || null, target_sets || null, repsMin, repsMax, target_weight || null,
        g('goal_duration_seconds'), g('goal_distance'), g('goal_distance_unit'), g('goal_pace'), g('goal_pace_unit'),
-       g('goal_laps'), g('goal_lap_distance'), targetRpe.value]
+       g('goal_laps'), g('goal_lap_distance'), targetRpe.value, role]
     );
     if (exercise_notes) {   // Phase 1A-2 note tags
       await retagSafely(pool, { userId: user_id, workoutId: result.rows[0].workout_id, sourceType: 'exercise', sourceId: result.rows[0].id, text: exercise_notes });
@@ -1078,6 +1081,194 @@ const updateExerciseTargets = async (req, res) => {
   } catch (error) {
     console.error('Update exercise targets error:', error);
     res.status(500).json({ error: 'Failed to update targets' });
+  }
+};
+
+/**
+ * Set or clear the warm-up / cool-down tag on an exercise in a workout
+ * (migration 045, Steve's item 4). Post-editing: any exercise of an active
+ * workout can be tagged after the fact; null clears the tag.
+ * PUT /api/v1/workouts/:workoutId/exercises/:exerciseId/role
+ * { role: 'warmup' | 'cooldown' | null }
+ */
+const updateExerciseRole = async (req, res) => {
+  const { workoutId, exerciseId } = req.params;
+  const role = req.body?.role ?? null;
+  if (role !== null && role !== 'warmup' && role !== 'cooldown') {
+    return res.status(400).json({ error: 'role must be "warmup", "cooldown", or null' });
+  }
+  try {
+    const result = await pool.query(
+      `UPDATE workout_exercises we SET role = $1
+       WHERE we.id = $2 AND we.workout_id = $3
+         AND EXISTS (SELECT 1 FROM (SELECT * FROM workouts WHERE deleted_at IS NULL) w
+                     WHERE w.id = we.workout_id AND w.user_id = $4)
+       RETURNING we.*`,
+      [role, exerciseId, workoutId, req.user.userId]
+    );
+    if (result.rows.length === 0) return res.status(404).json({ error: 'Exercise not found in workout' });
+    res.json(result.rows[0]);
+  } catch (error) {
+    console.error('Update exercise role error:', error);
+    res.status(500).json({ error: 'Failed to update role' });
+  }
+};
+
+// Rep verdict mirroring frontend utils/repRange judgeReps: 'missed' below the
+// range (Steve's "failed"), 'hit' inside it, 'exceeded' above. null = no target.
+const judgeRepsVs = (reps, min, max) => {
+  const lo = min ?? max;
+  const hi = max ?? lo;
+  if (lo == null) return null;
+  if (reps < lo) return 'missed';
+  if (reps > hi) return 'exceeded';
+  return 'hit';
+};
+
+/**
+ * Auto set-tagging analysis (migration 045, Steve's item 4). Compares the
+ * logged sets of a workout against a target, from the user's chosen source
+ * (users.set_target_source):
+ *   'stored'   — the target saved on the exercise (routine template or a
+ *                mid-workout target edit);
+ *   'previous' — the numbers of the user's last completed session containing
+ *                that exercise (compared set-for-set, by index);
+ *   'off'      — never auto-tag.
+ * Rules recorded for Steve's review:
+ *   - verdicts use the app's existing words: 'missed' (= his "failed", target
+ *     not achieved), 'hit', 'exceeded' (= his "raised");
+ *   - a set the user already classified (set_type other than 'normal') keeps
+ *     its own type and gets no auto verdict — user input overrides;
+ *   - exercises tagged warm-up / cool-down are excluded (not performance sets);
+ *   - nothing is highlighted mid-workout; this feeds the post-finish summary
+ *     and, later, stats-center trends.
+ * GET /api/v1/workouts/:workoutId/target-analysis
+ */
+const getTargetAnalysis = async (req, res) => {
+  const user_id = req.user.userId;
+  try {
+    const wRes = await pool.query(
+      `SELECT id, workout_date FROM (SELECT * FROM workouts WHERE deleted_at IS NULL) w
+       WHERE w.id = $1 AND w.user_id = $2`,
+      [req.params.workoutId, user_id]
+    );
+    if (wRes.rows.length === 0) return res.status(404).json({ error: 'Workout not found' });
+    const workout = wRes.rows[0];
+
+    const prefRes = await pool.query(`SELECT set_target_source FROM users WHERE id = $1`, [user_id]);
+    const source = prefRes.rows[0]?.set_target_source || 'stored';
+    if (source === 'off') return res.json({ target_source: 'off', exercises: [] });
+
+    const exRes = await pool.query(
+      `SELECT we.id, we.exercise_id, we.role,
+              we.target_sets, we.target_reps_min, we.target_reps_max, we.target_weight,
+              e.name AS exercise_name,
+              COALESCE((
+                SELECT json_agg(json_build_object(
+                         'set_number', ws.set_number,
+                         'reps_completed', ws.reps_completed,
+                         'weight_used', ws.weight_used,
+                         'set_type', ws.set_type)
+                       ORDER BY ws.set_number, ws.id)
+                FROM (SELECT * FROM workout_sets WHERE deleted_at IS NULL) ws
+                WHERE ws.workout_exercise_id = we.id
+              ), '[]'::json) AS logged_sets
+       FROM workout_exercises we
+       JOIN exercises e ON e.id = we.exercise_id
+       WHERE we.workout_id = $1
+       ORDER BY we.order_index, we.id`,
+      [workout.id]
+    );
+
+    const out = [];
+    for (const ex of exRes.rows) {
+      // Warm-up / cool-down slots are not judged against a target.
+      if (ex.role === 'warmup' || ex.role === 'cooldown') continue;
+
+      let target = null;
+      let prevSets = null;
+      if (source === 'stored') {
+        if (ex.target_sets != null || ex.target_reps_min != null || ex.target_reps_max != null || ex.target_weight != null) {
+          target = {
+            target_sets: ex.target_sets,
+            target_reps_min: ex.target_reps_min,
+            target_reps_max: ex.target_reps_max,
+            target_weight: ex.target_weight != null ? parseFloat(ex.target_weight) : null,
+          };
+        }
+      } else {
+        // 'previous': the last completed session (before this one) holding the exercise.
+        const prevW = await pool.query(
+          `SELECT w2.id FROM (SELECT * FROM workouts WHERE deleted_at IS NULL) w2
+           WHERE w2.user_id = $1 AND w2.status = 'completed' AND w2.id <> $2
+             AND w2.workout_date <= $3
+             AND EXISTS (SELECT 1 FROM workout_exercises we2
+                         WHERE we2.workout_id = w2.id AND we2.exercise_id = $4)
+           ORDER BY w2.workout_date DESC, w2.start_time DESC
+           LIMIT 1`,
+          [user_id, workout.id, workout.workout_date, ex.exercise_id]
+        );
+        if (prevW.rows.length > 0) {
+          const prevRes = await pool.query(
+            `SELECT ws.set_number, ws.reps_completed, ws.weight_used
+             FROM workout_exercises we2
+             JOIN (SELECT * FROM workout_sets WHERE deleted_at IS NULL) ws ON ws.workout_exercise_id = we2.id
+             WHERE we2.workout_id = $1 AND we2.exercise_id = $2
+             ORDER BY ws.set_number`,
+            [prevW.rows[0].id, ex.exercise_id]
+          );
+          prevSets = prevRes.rows.map(r => ({ set_number: r.set_number, reps: r.reps_completed, weight: parseFloat(r.weight_used) }));
+          if (prevSets.length > 0) target = { target_sets: prevSets.length, sets: prevSets };
+        }
+      }
+
+      const sets = [];
+      const summary = { logged: 0, target_sets: target?.target_sets ?? null, hit: 0, missed: 0, exceeded: 0, unlogged: 0 };
+      for (const st of ex.logged_sets) {
+        let status = null;
+        // User-classified sets (warm-up, drop, failure, ...) keep their type.
+        if (st.set_type === 'normal' && target) {
+          if (source === 'stored') {
+            const reps = st.reps_completed;
+            const weight = parseFloat(st.weight_used);
+            const judge = judgeRepsVs(reps, ex.target_reps_min, ex.target_reps_max);
+            if (judge === 'missed' || (target.target_weight != null && weight < target.target_weight)) status = 'missed';
+            else if (judge === 'exceeded') status = 'exceeded';
+            else if (judge === 'hit' || (judge === null && target.target_weight != null && weight >= target.target_weight)) status = 'hit';
+          } else {
+            // 'previous': compare with the same-index set of the last session.
+            const ref = prevSets[st.set_number - 1];
+            if (ref) {
+              status = st.reps_completed < ref.reps ? 'missed'
+                : st.reps_completed > ref.reps ? 'exceeded'
+                : 'hit';
+            }
+          }
+        }
+        if (status) {
+          summary.logged += 1;
+          summary[status] += 1;
+        }
+        sets.push({ set_number: st.set_number, reps_completed: st.reps_completed, weight_used: parseFloat(st.weight_used), set_type: st.set_type, status });
+      }
+      if (summary.target_sets != null) {
+        summary.unlogged = Math.max(0, summary.target_sets - summary.logged);
+      }
+      out.push({
+        workout_exercise_id: ex.id,
+        exercise_id: ex.exercise_id,
+        exercise_name: ex.exercise_name,
+        role: ex.role,
+        target,
+        sets,
+        summary,
+      });
+    }
+
+    res.json({ target_source: source, exercises: out });
+  } catch (error) {
+    console.error('Target analysis error:', error);
+    res.status(500).json({ error: 'Failed to analyse sets' });
   }
 };
 
@@ -2043,6 +2234,8 @@ async function getExerciseHistory(req, res) {
 
 module.exports = {
   updateExerciseTargets,
+  updateExerciseRole,
+  getTargetAnalysis,
   updateWorkoutSet,
   searchExercises,
   getExerciseCredits,
