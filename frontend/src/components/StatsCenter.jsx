@@ -172,6 +172,29 @@ function verdictText(v) {
   return parts.length ? parts.join(' · ') : null;
 }
 
+/**
+ * Phase 4-3 (degrees-of-failure): how far a session's judged sets fell short
+ * of target — "avg 1.5 short", or null when nothing was short. Complement to
+ * verdictText (which says whether sets missed, not by how much).
+ */
+function gapText(avgGap) {
+  if (avgGap == null || avgGap <= 0) return null;
+  return `avg ${avgGap} short`;
+}
+
+/**
+ * "Nov 2.1 · Dec 0.8" — the last few months' mean reps-short-of-target from
+ * the API's gap_trend, shown as a StatCard sub-line.
+ */
+function gapTrendSub(trend) {
+  if (!trend || !trend.length) return null;
+  return trend.slice(-3).map(t => {
+    const mm = Number(t.month.split('-')[1]);
+    const name = new Date(2000, mm - 1, 1).toLocaleString('en-US', { month: 'short' });
+    return `${name} ${t.avg_gap}`;
+  }).join(' · ');
+}
+
 function fmtDate(d, includeYear = false) {
 
   if (!d) return '';
@@ -882,6 +905,13 @@ function StrengthTab({ programId }) {
             label="Sets vs Target"
             value={exData.target_summary?.judged ? `${exData.target_summary.hit}/${exData.target_summary.judged} hit` : '—'}
           />
+          {/* Phase 4-3: degrees-of-failure — mean reps short of target, with
+              the last few months as a sub-line (trend material only). */}
+          <StatCard
+            label="Avg Reps Short"
+            value={exData.target_summary?.judged ? exData.target_summary.avg_gap : '—'}
+            sub={gapTrendSub(exData.gap_trend) || undefined}
+          />
         </div>
 
         <Section
@@ -951,7 +981,9 @@ function StrengthTab({ programId }) {
                     <td>{fmtDate(s.workout_date)}</td>
                     <td>{s.sets}</td>
                     <td>{formatRepRange(s.target_reps_min, s.target_reps_max) || '—'}</td>
-                    <td data-testid={`sc-verdict-${i}`}>{verdictText(s.verdicts) || '—'}</td>
+                    <td data-testid={`sc-verdict-${i}`}>
+                      {[verdictText(s.verdicts), gapText(s.avg_gap)].filter(Boolean).join(' · ') || '—'}
+                    </td>
                     <td>{formatRepRange(s.min_reps, s.max_reps) || '—'}</td>
                     <td>{s.avg_reps}</td>
                     <td>{s.max_weight} lbs</td>
@@ -1573,6 +1605,13 @@ function RecordsTab({ programId }) {
             label="Sets vs Target"
             value={exData.target_summary?.judged ? `${exData.target_summary.hit}/${exData.target_summary.judged} hit` : '—'}
           />
+          {/* Phase 4-3: degrees-of-failure — mean reps short of target, with
+              the last few months as a sub-line (trend material only). */}
+          <StatCard
+            label="Avg Reps Short"
+            value={exData.target_summary?.judged ? exData.target_summary.avg_gap : '—'}
+            sub={gapTrendSub(exData.gap_trend) || undefined}
+          />
         </div>
 
         <Section
@@ -1635,7 +1674,9 @@ function RecordsTab({ programId }) {
                     <td>{fmtDate(s.workout_date)}</td>
                     <td>{s.sets}</td>
                     <td>{s.avg_reps}</td>
-                    <td>{verdictText(s.verdicts) || '—'}</td>
+                    <td data-testid={`sc-rec-verdict-${i}`}>
+                      {[verdictText(s.verdicts), gapText(s.avg_gap)].filter(Boolean).join(' · ') || '—'}
+                    </td>
                     <td>{s.max_weight} lbs</td>
                     <td>{s.volume?.toLocaleString()}</td>
                     <td>{s.est_1rm}</td>
