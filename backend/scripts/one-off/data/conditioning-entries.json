@@ -1,0 +1,762 @@
+[
+  {
+    "name": "In-Out Ladder Drill",
+    "category": "Conditioning",
+    "subcategory": "Ladder",
+    "equipment_type": "Other",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "calves"],
+    "muscles_secondary": ["gluteal", "abductors"],
+    "description": "Both feet land in one square then straddle to the next, in and out across the ladder rungs. It builds quick, light footwork and ankle stability.",
+    "instructions": [
+      "Set the ladder flat with the first square about a stride away.",
+      "Land with both feet inside the first square.",
+      "Hop out so one foot lands in each adjacent square.",
+      "Travel forward in and out, staying on the balls of the feet.",
+      "Keep the knees soft and the eyes up, looking past the ladder.",
+      "Repeat for 4 to 6 passes, resting on the return walk."
+    ],
+    "safety_note": "Land quietly; noisy landings usually mean the ankles are stiff and the knees are locking."
+  },
+  {
+    "name": "Lateral Shuffle Ladder",
+    "category": "Conditioning",
+    "subcategory": "Ladder",
+    "equipment_type": "Other",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "abductors"],
+    "muscles_secondary": ["gluteal", "calves"],
+    "description": "Side-on shuffles where each foot enters a rung square one at a time. It trains hip abductor strength and lateral quickness.",
+    "instructions": [
+      "Stand at the head of the ladder in an athletic stance.",
+      "Shuffle sideways, leading with the outside foot into each square.",
+      "Keep the hips low and the weight between both feet.",
+      "Never cross the feet; move one rung at a time.",
+      "Travel the full length of the ladder, then shuffle back.",
+      "Complete 3 to 5 passes each direction."
+    ],
+    "safety_note": "Keep the chest square to the ladder; letting it rotate usually causes the hips to collapse."
+  },
+  {
+    "name": "Icky Shuffle",
+    "category": "Conditioning",
+    "subcategory": "Ladder",
+    "equipment_type": "Other",
+    "level": "intermediate",
+    "muscles_primary": ["calves", "quadriceps"],
+    "muscles_secondary": ["abductors", "gluteal"],
+    "description": "A zig-zag footwork pattern of in-step, abduct and add hops through the ladder squares. It is one of the most footwork-dense ladder patterns.",
+    "instructions": [
+      "Start beside the first square in an athletic stance.",
+      "Step both feet into the square, then step the right foot out to the side.",
+      "Step the left foot in beside it, then the left foot out to the side.",
+      "Continue the in-out-abduct pattern through the rungs.",
+      "Keep a low, bent posture and quick, small steps.",
+      "Run 3 to 4 passes, turning at the end to work the other direction."
+    ],
+    "safety_note": "Learn the pattern slowly first; speed before form turns it into a tripping drill."
+  },
+  {
+    "name": "One-Foot Ladder Hops",
+    "category": "Conditioning",
+    "subcategory": "Ladder",
+    "equipment_type": "Other",
+    "level": "intermediate",
+    "muscles_primary": ["calves", "quadriceps"],
+    "muscles_secondary": ["abductors", "gluteal"],
+    "description": "Single-leg hops through alternating ladder squares, switching the working leg each rung. It builds unilateral leg spring and ankle stability.",
+    "instructions": [
+      "Stand at the head of the ladder balanced on the right leg.",
+      "Hop with the right foot into the first square.",
+      "Switch to the left foot for the next square and continue alternating.",
+      "Keep the hops low and the hips level throughout.",
+      "Reach the end, then hop back or walk out.",
+      "Complete 3 to 5 passes, starting each pass on the opposite leg."
+    ],
+    "safety_note": "Stop the drill if an ankle rolls; build single-leg balance off the ladder first."
+  },
+  {
+    "name": "Lateral Hi-Lo Jumps",
+    "category": "Conditioning",
+    "subcategory": "Ladder",
+    "equipment_type": "Other",
+    "level": "intermediate",
+    "muscles_primary": ["calves", "quadriceps"],
+    "muscles_secondary": ["abductors", "gluteal"],
+    "description": "Side-on jumps alternating between one foot and two feet in the ladder squares. The rhythm change trains reactive leg stiffness.",
+    "instructions": [
+      "Face sideways to the ladder in an athletic stance.",
+      "Jump with both feet into the first square.",
+      "Jump with one foot into the next square, alternating each rung.",
+      "Keep the jumps low and the landing soft.",
+      "Travel the full ladder, then reverse direction.",
+      "Complete 3 to 5 passes each way."
+    ],
+    "safety_note": "Keep the knees tracking over the toes on every landing; wide landings stress the knees."
+  },
+  {
+    "name": "Forward-Back Ladder Hops",
+    "category": "Conditioning",
+    "subcategory": "Ladder",
+    "equipment_type": "Other",
+    "level": "beginner",
+    "muscles_primary": ["calves", "quadriceps"],
+    "muscles_secondary": ["hamstring", "gluteal"],
+    "description": "One foot in front of the other, one foot behind, hopping forward through the rungs. It familiarizes the ankles with front-back plane footwork.",
+    "instructions": [
+      "Stand at the head of the ladder with the right foot forward.",
+      "Hop forward so the left foot lands in the next square ahead.",
+      "Switch the split so the right foot lands forward again.",
+      "Keep a tall posture and quick, small hops.",
+      "Work down the ladder, then hop or walk back.",
+      "Complete 3 to 4 passes."
+    ],
+    "safety_note": "Keep the hops small; large bounding steps break the rhythm and invite ankle rolls."
+  },
+  {
+    "name": "Pro Agility Shuttle",
+    "category": "Conditioning",
+    "subcategory": "Agility",
+    "equipment_type": "Bodyweight",
+    "level": "intermediate",
+    "muscles_primary": ["quadriceps", "calves"],
+    "muscles_secondary": ["gluteal", "obliques"],
+    "description": "A 5-10-5 court sprint: shuffle 5 yards one way, 10 across the middle, and 5 back the other way. It measures and trains change-of-direction speed.",
+    "instructions": [
+      "Set three cones 5, 10 and 5 yards apart in a line.",
+      "Start at the middle cone in a low athletic stance.",
+      "Shuffle 5 yards to the right cone and touch the line.",
+      "Sprint 10 yards across to the left cone and touch.",
+      "Shuffle or backpedal 5 yards back to the start.",
+      "Time one rep, rest fully, and repeat 3 to 6 times."
+    ],
+    "safety_note": "Warm up the hips and hamstrings well; cutting at speed is where strains happen."
+  },
+  {
+    "name": "T-Test Drill",
+    "category": "Conditioning",
+    "subcategory": "Agility",
+    "equipment_type": "Bodyweight",
+    "level": "intermediate",
+    "muscles_primary": ["quadriceps", "abductors"],
+    "muscles_secondary": ["calves", "obliques"],
+    "description": "A T-shaped course of forward, lateral and_shuffle runs that tests multidirectional agility. Forward, side and backward movement all appear in one drill.",
+    "instructions": [
+      "Set four cones in a T: 5 yards forward, then 5 yards each side.",
+      "Sprint forward to the top of the T and touch the cone.",
+      "Shuffle laterally 5 yards to the right cone and touch.",
+      "Return through the center and shuffle 5 yards to the left cone.",
+      "Backpedal to the start line to finish.",
+      "Rest fully between reps and complete 3 to 5 total."
+    ],
+    "safety_note": "Keep the hips low during shuffles; standing upright slows you and strains the hamstrings."
+  },
+  {
+    "name": "Skaters",
+    "category": "Conditioning",
+    "subcategory": "Agility",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "abductors"],
+    "muscles_secondary": ["gluteal", "calves"],
+    "description": "A lateral leap from one foot to the other, sweeping the inside leg behind like a speed skater. It builds explosive hip power and single-leg landing control.",
+    "instructions": [
+      "Stand with the feet hip-width apart in a quarter squat.",
+      "Leap laterally to the right, landing on the right foot.",
+      "Sweep the left leg behind the right without touching down.",
+      "Absorb the landing with soft knees and a wide stance.",
+      "Push back off the right leg to leap to the left side.",
+      "Travel 10 to 15 yards or complete 8 to 12 bounds per side."
+    ],
+    "safety_note": "Land quietly with the knee over the mid-foot; collapsing inward puts stress on the ACL."
+  },
+  {
+    "name": "Bear Crawl",
+    "category": "Conditioning",
+    "subcategory": "Agility",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["abs", "trapezius"],
+    "muscles_secondary": ["quadriceps", "triceps"],
+    "description": "A quadruped crawl where the hips stay high and the knees hover just above the floor. It loads the shoulders, core and legs while teaching coordinated crawling.",
+    "instructions": [
+      "Start on hands and knees with the knees lifted an inch off the floor.",
+      "Set the hips high, as if balancing a tray over the low back.",
+      "Step the right hand forward opposite the left foot.",
+      "Keep the pace slow and the toes tucked under.",
+      "Travel 10 to 15 yards forward without letting the knees drop.",
+      "Crawl back or turn and return for a second pass."
+    ],
+    "safety_note": "If the hips sag or the knees touch, shorten the steps; the tension should stay in the trunk."
+  },
+  {
+    "name": "Crab Walk",
+    "category": "Conditioning",
+    "subcategory": "Agility",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "triceps"],
+    "muscles_secondary": ["gluteal", "abs"],
+    "description": "A reverse tabletop crawl on hands and feet with the hips lifted high. It opens the front of the shoulders and hips while loading the posterior chain.",
+    "instructions": [
+      "Sit on the floor, place the hands behind the hips and the feet flat.",
+      "Lift the hips so the body faces the ceiling in a reverse table.",
+      "Step the right hand forward opposite the left foot.",
+      "Keep the hips tall and the pace deliberate.",
+      "Travel 10 to 15 yards forward without the hips dropping.",
+      "Return to the start for a second pass."
+    ],
+    "safety_note": "Keep the wrists under the shoulders; leaning too far back strains the shoulder joint."
+  },
+  {
+    "name": "Carioca",
+    "category": "Conditioning",
+    "subcategory": "Agility",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["abductors", "quadriceps"],
+    "muscles_secondary": ["gluteal", "calves"],
+    "description": "Also called the grapevine: a sideways walk where one foot crosses behind or in front of the other. It trains hip mobility and lateral coordination.",
+    "instructions": [
+      "Stand tall facing sideways with the knees soft.",
+      "Step the right foot to the right, then cross the left foot behind it.",
+      "Step the right foot out again and bring the left foot in front.",
+      "Keep the feet never crossing twice in the same direction.",
+      "Travel 10 to 15 yards, then reverse the crossing pattern to come back.",
+      "Complete 2 to 4 passes each direction."
+    ],
+    "safety_note": "Keep the torso facing forward; twisting the shoulders usually means the feet are tangling."
+  },
+  {
+    "name": "Power Ninjas",
+    "category": "Conditioning",
+    "subcategory": "Agility",
+    "equipment_type": "Bodyweight",
+    "level": "intermediate",
+    "muscles_primary": ["quadriceps", "calves"],
+    "muscles_secondary": ["abductors", "obliques"],
+    "description": "A ladder-based drill of fast in-and-out cuts at the edges of the rungs, mimicking defensive slide patterns. It sharpens reactive lateral footwork.",
+    "instructions": [
+      "Stand at the head of the ladder in an athletic stance.",
+      "Push off the outside foot and cut sharply across the ladder.",
+      "Land wide, then immediately cut back the other way.",
+      "Keep the hands active and the hips low throughout.",
+      "Work down the ladder with quick, powerful edge cuts.",
+      "Complete 3 to 5 passes, resting on the return trip."
+    ],
+    "safety_note": "Cut from the hip, not the knee; knee-first cutting reduces power and raises injury risk."
+  },
+  {
+    "name": "Suicide Run",
+    "category": "Conditioning",
+    "subcategory": "Agility",
+    "equipment_type": "Bodyweight",
+    "level": "intermediate",
+    "muscles_primary": ["quadriceps", "calves"],
+    "muscles_secondary": ["gluteal", "hamstring"],
+    "description": "A court sprint to progressive distance lines and back, touching each line. It combines acceleration, deceleration and turning under fatigue.",
+    "instructions": [
+      "Set lines at the free-throw line, halfway and baseline of a court.",
+      "Sprint from the baseline to the free-throw line and touch it.",
+      "Backpedal or sprint back to the halfway line and touch.",
+      "Finish with a sprint to the baseline.",
+      "Keep the hips low on every approach and deceleration.",
+      "Rest 60 to 90 seconds between reps and complete 3 to 6 reps."
+    ],
+    "safety_note": "Decelerate with short choppy steps; reaching strides at speed pull the hamstrings."
+  },
+  {
+    "name": "Shuttle Run",
+    "category": "Conditioning",
+    "subcategory": "Speed",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "calves"],
+    "muscles_secondary": ["gluteal", "hamstring"],
+    "description": "Sprinting back and forth between two close markers, often 5 to 20 yards apart. It trains acceleration and turning efficiency more than top speed.",
+    "instructions": [
+      "Place two markers 10 to 20 yards apart.",
+      "Sprint from one marker to the other and touch the line.",
+      "Turn low and drive the first step back the other way.",
+      "Keep the body leaning slightly forward during acceleration.",
+      "Complete 4 to 8 trips depending on fitness level.",
+      "Rest fully between reps to keep quality high."
+    ],
+    "safety_note": "The turn is the hard part; practice the low drop-step before adding speed."
+  },
+  {
+    "name": "High Knees",
+    "category": "Conditioning",
+    "subcategory": "Speed",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "calves"],
+    "muscles_secondary": ["abs", "gluteal"],
+    "description": "Running in place or forward with the knees driving up toward hip height. It primes the hip flexors and trains a quick, tall stride.",
+    "instructions": [
+      "Stand tall with the arms relaxed at the sides.",
+      "Drive the right knee up to hip height as you step on the left.",
+      "Alternate legs with quick, springy steps.",
+      "Keep the posture tall and the arms pumping in rhythm.",
+      "Run 20 to 30 yards or 15 to 20 seconds in place.",
+      "Use it as a warm-up or a timed conditioning burst."
+    ],
+    "safety_note": "Stay on the balls of the feet; heel-striking slows the rhythm and jars the lower back."
+  },
+  {
+    "name": "Bounding",
+    "category": "Conditioning",
+    "subcategory": "Speed",
+    "equipment_type": "Bodyweight",
+    "level": "intermediate",
+    "muscles_primary": ["quadriceps", "gluteal"],
+    "muscles_secondary": ["calves", "hamstring"],
+    "description": "Exaggerated strides that spend more time in the air than a normal run, driving power from one leg at a time. It builds explosive single-leg strength.",
+    "instructions": [
+      "Stand in an athletic stance with the weight back.",
+      "Drive off the right leg hard, swinging the left knee up.",
+      "Land on the left leg and immediately drive off it.",
+      "Reach for distance with each bound, not just height.",
+      "Travel 20 to 30 yards with long, powerful strides.",
+      "Walk back to recover and repeat 3 to 5 times."
+    ],
+    "safety_note": "Bound on a forgiving surface if possible and stop if a hamstring grabs."
+  },
+  {
+    "name": "Broad Jumps",
+    "category": "Conditioning",
+    "subcategory": "Speed",
+    "equipment_type": "Bodyweight",
+    "level": "intermediate",
+    "muscles_primary": ["quadriceps", "gluteal"],
+    "muscles_secondary": ["calves", "hamstring"],
+    "description": "A two-footed jump for maximum horizontal distance, landing soft and sticking. It develops total-body explosive power in the sagittal plane.",
+    "instructions": [
+      "Stand with the feet hip-width apart behind a marker.",
+      "Sink into a quarter squat and swing the arms back.",
+      "Explode forward and upward, projecting the hips far ahead.",
+      "Land with both feet, hips back, and absorb with soft knees.",
+      "Stick the landing without stepping before the next rep.",
+      "Complete 4 to 8 jumps with full recovery between each."
+    ],
+    "safety_note": "Never bounce consecutively; each jump starts from a dead stop to protect the Achilles."
+  },
+  {
+    "name": "Lateral Bounds",
+    "category": "Conditioning",
+    "subcategory": "Speed",
+    "equipment_type": "Bodyweight",
+    "level": "intermediate",
+    "muscles_primary": ["quadriceps", "abductors"],
+    "muscles_secondary": ["gluteal", "calves"],
+    "description": "Side-to-side bounding jumps that push off one leg and land on the other. They build lateral explosive power the skater drill only hints at.",
+    "instructions": [
+      "Stand on one leg beside a marker in a quarter squat.",
+      "Push hard off the outside of that foot to leap sideways.",
+      "Land on the opposite foot and absorb with a wide, soft stance.",
+      "Immediately rebound back the other way.",
+      "Travel 10 to 15 yards or complete 6 to 10 bounds per side.",
+      "Rest fully between sets to keep the jumps maximal."
+    ],
+    "safety_note": "Land with the knee stacked over the second toe; inward collapse is the main injury pattern."
+  },
+  {
+    "name": "Farmer Walk",
+    "category": "Conditioning",
+    "subcategory": "Carry",
+    "equipment_type": "Kettlebell",
+    "level": "beginner",
+    "muscles_primary": ["forearm", "trapezius"],
+    "muscles_secondary": ["abs", "obliques", "quadriceps"],
+    "description": "Walking a set distance while carrying heavy bells at the sides. It builds grip endurance, upper-back strength and a braced trunk all at once.",
+    "instructions": [
+      "Stand between two kettlebells with the feet hip-width apart.",
+      "Hinge and grab the handles with a neutral grip.",
+      "Brace the abdominals and tall the chest without leaning back.",
+      "Walk with short, deliberate steps for 20 to 40 meters.",
+      "Keep the shoulders packed down and the ribs stacked over the pelvis.",
+      "Set the bells down with control and rest before the next set."
+    ],
+    "safety_note": "Never shrug or lean back under load; if the grip fails first, that is a good stimulus."
+  },
+  {
+    "name": "Front Rack Carry",
+    "category": "Conditioning",
+    "subcategory": "Carry",
+    "equipment_type": "Kettlebell",
+    "level": "intermediate",
+    "muscles_primary": ["abs", "forearm"],
+    "muscles_secondary": ["trapezius", "obliques"],
+    "description": "Walking while a bell rests in the rack position at the chest. The front load forces the trunk to brace against forward pull.",
+    "instructions": [
+      "Swing the bell up and rest it on the forearm near the elbow.",
+      "Keep the wrist firm and the elbow slightly higher than the hand.",
+      "Stand tall with the ribs down and the abs braced.",
+      "Walk 20 to 40 meters with short, even steps.",
+      "Avoid letting the bell pull the shoulders forward.",
+      "Set the bell down carefully and repeat on the other arm if single-arm."
+    ],
+    "safety_note": "If the wrist bends backward under the bell, lighten the load and fix the rack position first."
+  },
+  {
+    "name": "Overhead Carry",
+    "category": "Conditioning",
+    "subcategory": "Carry",
+    "equipment_type": "Kettlebell",
+    "level": "intermediate",
+    "muscles_primary": ["front-deltoids", "abs"],
+    "muscles_secondary": ["trapezius", "obliques"],
+    "description": "Walking with the bell locked out overhead. It demands shoulder stability, a tall spine and a trunk that refuses to lean.",
+    "instructions": [
+      "Press or clean the bell into a locked-out position over the shoulder.",
+      "Bite down on the inside of the wrist and keep the elbow straight.",
+      "Brace the ribs down; do not let the low back arch.",
+      "Walk 20 to 30 meters under steady control.",
+      "Keep the bicep near the ear throughout the carry.",
+      "Lower with control and switch arms for the next set."
+    ],
+    "safety_note": "Stop the set if the shoulder hinge collapses overhead; overhead stability comes before load."
+  },
+  {
+    "name": "Suitcase Carry",
+    "category": "Conditioning",
+    "subcategory": "Carry",
+    "equipment_type": "Kettlebell",
+    "level": "beginner",
+    "muscles_primary": ["obliques", "forearm"],
+    "muscles_secondary": ["abs", "trapezius"],
+    "description": "Carrying one heavy bell at the side like a suitcase. The offset load forces the opposite oblique to work overtime to stay tall.",
+    "instructions": [
+      "Pick the bell up and hold it at the side with a neutral grip.",
+      "Stand tall and stack the ribs directly over the pelvis.",
+      "Resist the sideways pull; do not lean away from the load.",
+      "Walk 20 to 30 meters with quiet, even steps.",
+      "Keep the free hand relaxed or on the hips.",
+      "Switch sides for the next set."
+    ],
+    "safety_note": "Leaning away from the weight defeats the exercise; stay vertical or reduce the load."
+  },
+  {
+    "name": "Sled Push",
+    "category": "Conditioning",
+    "subcategory": "Sled",
+    "equipment_type": "Other",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "gluteal"],
+    "muscles_secondary": ["calves", "abs", "hamstring"],
+    "description": "Driving a loaded sled forward from a low forward-lean position. It builds leg power and a strong, braced trunk without impact.",
+    "instructions": [
+      "Grip the sled handles and lean into it at roughly 45 degrees.",
+      "Set up with one foot forward and the hips low.",
+      "Drive through the back leg, extending hip, knee and ankle.",
+      "Take short, powerful steps rather than long ones.",
+      "Push the sled 15 to 30 meters without standing upright.",
+      "Walk back, rest, and repeat 4 to 8 times."
+    ],
+    "safety_note": "Keep the head neutral and the back flat; rounding to reach the handles shifts load to the spine."
+  },
+  {
+    "name": "Resisted Backward Drag",
+    "category": "Conditioning",
+    "subcategory": "Sled",
+    "equipment_type": "Other",
+    "level": "intermediate",
+    "muscles_primary": ["hamstring", "gluteal"],
+    "muscles_secondary": ["calves", "quadriceps"],
+    "description": "Dragging a loaded sled or anchored weight backward while facing forward. It loads the hamstrings through their shortening range and trains posterior-chain control.",
+    "instructions": [
+      "Face the load with a harness or strap anchored at the hips.",
+      "Adopt a low athletic stance with the weight slightly forward.",
+      "Pull the load backward with alternating steps.",
+      "Keep the toes pointed up and the knees driving backward.",
+      "Drag 15 to 25 meters without standing fully upright.",
+      "Rest and repeat 4 to 6 times."
+    ],
+    "safety_note": "Watch the footing; dragging blind can twist an ankle on uneven ground."
+  },
+  {
+    "name": "Burpee",
+    "category": "Conditioning",
+    "subcategory": "Metabolic",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "chest"],
+    "muscles_secondary": ["abs", "triceps", "calves"],
+    "description": "A full-body rep from stand to plank to jump. It spikes the heart rate fast and scales from a slow step version to a jumping finish.",
+    "instructions": [
+      "Stand tall, then hinge and place the hands on the floor.",
+      "Kick the feet back into a flat-back plank.",
+      "Lower the chest to the floor, or just below it.",
+      "Push back up and snap the feet toward the hands.",
+      "Jump the feet out or step them out to finish standing.",
+      "Complete 8 to 15 reps at a steady, breathable pace."
+    ],
+    "safety_note": "Drop to the knees or step instead of jumping if the lower back arches under fatigue."
+  },
+  {
+    "name": "Tuck Jump Burpee",
+    "category": "Conditioning",
+    "subcategory": "Metabolic",
+    "equipment_type": "Bodyweight",
+    "level": "expert",
+    "muscles_primary": ["quadriceps", "calves"],
+    "muscles_secondary": ["abs", "chest", "gluteal"],
+    "description": "A burpee finished with an explosive tuck jump. The added plyometric makes it one of the most demanding metabolic reps.",
+    "instructions": [
+      "Drop to the floor and push up through a plank.",
+      "Jump the feet outside the hands in one bound.",
+      "Explode straight up, pulling the knees toward the chest.",
+      "Land soft with the knees bent and absorb the impact.",
+      "Immediately sink into the next rep's drop.",
+      "Complete 5 to 10 reps with full rest between sets."
+    ],
+    "safety_note": "High impact; skip this if you have knee or Achilles history and use a standard burpee instead."
+  },
+  {
+    "name": "Mountain Climbers",
+    "category": "Conditioning",
+    "subcategory": "Metabolic",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["abs", "obliques"],
+    "muscles_secondary": ["quadriceps"],
+    "description": "From a plank, the knees drive alternately toward the chest while the shoulders stay stacked. It mixes core control with cardiovascular tempo.",
+    "instructions": [
+      "Set a tall plank with the shoulders over the wrists.",
+      "Brace the abs and keep the hips at plank height.",
+      "Drive the right knee toward the chest without lifting the hips.",
+      "Switch legs in a quick, alternating rhythm.",
+      "Keep the hands pressing the floor away, not collapsing.",
+      "Run 20 to 40 seconds, then rest and repeat 3 to 5 times."
+    ],
+    "safety_note": "Let the hips bounce up only if the shoulders stay stacked; bouncing hips mean the core has quit."
+  },
+  {
+    "name": "Plank Jacks",
+    "category": "Conditioning",
+    "subcategory": "Metabolic",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["obliques", "calves", "quadriceps"],
+    "description": "A plank hold with the feet jumping in and out like a jackknife. The moving base forces the trunk to fight rotation.",
+    "instructions": [
+      "Start in a forearm or high plank with the feet together.",
+      "Brace the core and keep the shoulders stacked.",
+      "Jump the feet wide apart, then jump them back together.",
+      "Keep the hops small and the hips as still as possible.",
+      "Maintain the rhythm for 20 to 30 seconds.",
+      "Rest 30 to 45 seconds and repeat 3 to 5 times."
+    ],
+    "safety_note": "If the hips start rocking, slow the jack tempo; control beats speed here."
+  },
+  {
+    "name": "Kettlebell Swings",
+    "category": "Conditioning",
+    "subcategory": "Metabolic",
+    "equipment_type": "Kettlebell",
+    "level": "intermediate",
+    "muscles_primary": ["gluteal", "hamstring"],
+    "muscles_secondary": ["abs", "lower-back"],
+    "description": "A hip-hinge swing where the bell floats to chest height on the exhale power. It conditions the whole posterior chain with rhythm rather than grinding.",
+    "instructions": [
+      "Stand with the feet wider than hips and the bell a shins-length ahead.",
+      "Hinge and hike the bell back between the legs with a snapped hips.",
+      "Drive the hips forward explosively to float the bell to chest height.",
+      "Let the arms stay long; the hips do all the work.",
+      "Flip the bell back on the hinge and repeat with a strong rhythm.",
+      "Complete 10 to 20 reps per set with crisp breathing."
+    ],
+    "safety_note": "This is a hinge, not a squat; if the back rounds or the arms steer, drop to two hands and relearn."
+  },
+  {
+    "name": "Medicine Ball Slams",
+    "category": "Conditioning",
+    "subcategory": "Metabolic",
+    "equipment_type": "Medicine Ball",
+    "level": "beginner",
+    "muscles_primary": ["abs", "upper-back"],
+    "muscles_secondary": ["obliques", "chest"],
+    "description": "Lifting a medicine ball overhead and slamming it into the floor with full-body force. It is a cathartic way to burn off conditioning rounds.",
+    "instructions": [
+      "Hold the ball at the chest with the arms relaxed.",
+      "Reach both arms overhead and rise onto the toes.",
+      "Snap the trunk down and slam the ball into the floor.",
+      "Catch the rebound or let it bounce back to your hands.",
+      "Keep the movement driven by the hips and lats, not the arms.",
+      "Complete 10 to 20 slams per set with short rests."
+    ],
+    "safety_note": "Slam into a rubber or turf surface; concrete chips balls and jars the wrists."
+  },
+  {
+    "name": "Box Step-Ups",
+    "category": "Conditioning",
+    "subcategory": "Metabolic",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "gluteal"],
+    "muscles_secondary": ["calves", "hamstring"],
+    "description": "Stepping one foot onto a box and driving to full stand, then stepping down. Repeated at tempo, it turns a strength pattern into conditioning.",
+    "instructions": [
+      "Stand beside the box with the feet hip-width apart.",
+      "Place the right foot fully on the box, heel weighted.",
+      "Drive through the right heel to stand tall on the box.",
+      "Step the left foot down and repeat, or alternate legs.",
+      "Keep the working knee tracking over the mid-foot.",
+      "Complete 10 to 16 steps per leg at a steady tempo."
+    ],
+    "safety_note": "Do not push off the bottom foot; all lift should come from the top leg."
+  },
+  {
+    "name": "Box Jumps",
+    "category": "Conditioning",
+    "subcategory": "Metabolic",
+    "equipment_type": "Bodyweight",
+    "level": "intermediate",
+    "muscles_primary": ["quadriceps", "gluteal"],
+    "muscles_secondary": ["calves", "hamstring"],
+    "description": "A two-footed explosive jump onto a raised box, stepping down between reps. It develops triple-extension power with a safe landing surface.",
+    "instructions": [
+      "Stand facing the box about an arm's length away.",
+      "Dip into a quarter squat and swing the arms back.",
+      "Jump explosively, driving the knees up toward the chest.",
+      "Land mid-box with soft knees and hips pushed back.",
+      "Stand fully tall, then step down; never jump down.",
+      "Complete 5 to 10 reps with full recovery between each."
+    ],
+    "safety_note": "Step down every rep; jumping down repeats the impact and wears out the Achilles."
+  },
+  {
+    "name": "Kettlebell Drag",
+    "category": "Conditioning",
+    "subcategory": "Metabolic",
+    "equipment_type": "Kettlebell",
+    "level": "intermediate",
+    "muscles_primary": ["hamstring", "forearm"],
+    "muscles_secondary": ["gluteal", "lower-back"],
+    "description": "Dragging a heavy bell behind you across the floor for distance or time. The constant pull taxes the grip, posterior chain and trunk together.",
+    "instructions": [
+      "Grip the bell by the horns or handle and lean into it.",
+      "Adopt a low forward-lean stance with the bell behind you.",
+      "Pull the bell backward with short, driving steps.",
+      "Keep the free hand off the floor or braced on the thigh.",
+      "Drag 15 to 30 meters or for 30 to 45 seconds.",
+      "Rest fully and repeat 4 to 6 times, switching direction each set."
+    ],
+    "safety_note": "Keep the back flat; if the low back rounds, the load is too heavy for the hinge position."
+  },
+  {
+    "name": "Backpedal Sprint",
+    "category": "Conditioning",
+    "subcategory": "Speed",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["calves", "quadriceps"],
+    "muscles_secondary": ["hamstring", "gluteal"],
+    "description": "Sprinting backward over a short distance with quick, choppy steps. It trains rear-facing speed and teaches safe deceleration mechanics.",
+    "instructions": [
+      "Mark a 10 to 20 yard lane and stand at the far end.",
+      "Lean slightly forward and start stepping backward quickly.",
+      "Keep the steps small and the feet lifting off the ground.",
+      "Watch over the shoulder periodically without stopping.",
+      "Sprint 10 to 20 yards, then jog back to recover.",
+      "Complete 4 to 6 reps with full rest."
+    ],
+    "safety_note": "Clear the lane behind you first; backpedaling into obstacles is the main hazard."
+  },
+  {
+    "name": "Medicine Ball Rotational Throw",
+    "category": "Conditioning",
+    "subcategory": "Speed",
+    "equipment_type": "Medicine Ball",
+    "level": "intermediate",
+    "muscles_primary": ["obliques", "abs"],
+    "muscles_secondary": ["upper-back"],
+    "description": "Rotating the trunk to whip a medicine ball against a wall as hard as possible. It trains the hips-to-shoulders kinetic chain for power.",
+    "instructions": [
+      "Stand sideways to a sturdy wall, feet wide and knees soft.",
+      "Hold the ball at the hip opposite the wall.",
+      "Turn the hips first, then whip the torso and arms through.",
+      "Release the ball into the wall with maximum force.",
+      "Catch the rebound and reset into the next throw.",
+      "Complete 6 to 10 throws per side with full recovery."
+    ],
+    "safety_note": "Use a wall that cannot move or fall; a loose rebound turns the drill dangerous."
+  },
+  {
+    "name": "Butt Kicks",
+    "category": "Conditioning",
+    "subcategory": "Warm-up",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "hamstring"],
+    "muscles_secondary": ["calves"],
+    "description": "Jogging while pulling the heels up toward the glutes. It wakes up the hamstrings and quads and loosens the stride before faster work.",
+    "instructions": [
+      "Jog in place or across a short distance with a light posture.",
+      "Pull each heel up toward the behind as the leg cycles.",
+      "Keep the knees pointing down, not outward.",
+      "Maintain a quick, light cadence.",
+      "Continue for 15 to 20 meters or 20 seconds.",
+      "Use as part of a dynamic warm-up before sprints or drills."
+    ],
+    "safety_note": null
+  },
+  {
+    "name": "Inchworm",
+    "category": "Conditioning",
+    "subcategory": "Warm-up",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["abs", "hamstring"],
+    "muscles_secondary": ["front-deltoids", "triceps"],
+    "description": "Walking the hands out to plank and back while the legs stay as straight as possible. It primes the shoulders and hamstrings for loaded work.",
+    "instructions": [
+      "Stand tall and hinge forward to place the hands on the floor.",
+      "Walk the hands out slowly to a flat plank.",
+      "Keep the belly pulled in and the back long as you extend.",
+      "Pause for a beat in the plank, breathing steadily.",
+      "Walk the hands back toward the feet and stand tall.",
+      "Complete 5 to 8 slow repetitions."
+    ],
+    "safety_note": "Bend the knees if the hamstrings won't allow straight legs; the walk matters more than the shape."
+  },
+  {
+    "name": "Jumping Jacks",
+    "category": "Conditioning",
+    "subcategory": "Warm-up",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["abductors", "calves"],
+    "muscles_secondary": ["front-deltoids", "quadriceps"],
+    "description": "The classic jump where the feet spread wide and the arms sweep overhead, then return. It raises body temperature and loosens the whole body.",
+    "instructions": [
+      "Stand with the feet together and the arms at the sides.",
+      "Jump the feet wide while swinging the arms overhead.",
+      "Jump back together as the arms return to the sides.",
+      "Keep the rhythm even and the landings soft.",
+      "Continue for 30 to 60 seconds.",
+      "Use to raise heart rate at the start of a session."
+    ],
+    "safety_note": null
+  },
+  {
+    "name": "Leg Swings",
+    "category": "Conditioning",
+    "subcategory": "Warm-up",
+    "equipment_type": "Bodyweight",
+    "level": "beginner",
+    "muscles_primary": ["quadriceps", "gluteal"],
+    "muscles_secondary": ["hamstring", "abductors"],
+    "description": "Swinging one leg forward and back, then side to side, to open the hips dynamically. It prepares the hip range needed for running and cutting.",
+    "instructions": [
+      "Hold a wall or partner for balance and stand on one leg.",
+      "Swing the free leg gently forward and back, building range.",
+      "Keep the torso tall and the core lightly braced.",
+      "After 8 to 10 forward swings, open the leg side to side.",
+      "Complete 8 to 10 swings per direction per leg.",
+      "Move smoothly; momentum should grow, not jerk."
+    ],
+    "safety_note": "Never force the range; swinging past comfortable range can pull the hip flexors."
+  }
+]

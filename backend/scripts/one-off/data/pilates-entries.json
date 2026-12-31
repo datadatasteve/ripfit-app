@@ -1,0 +1,572 @@
+[
+  {
+    "name": "Single Leg Stretch",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["obliques", "front-deltoids", "quadriceps"],
+    "description": "A chest-lift abdominal work where one knee is drawn in while the opposite leg and arm reach long. The low back stays pressed into the mat the entire time.",
+    "instructions": [
+      "Lie on your back and lift your head and shoulders into a gentle chest lift.",
+      "Draw the right knee toward the chest and hold it with both hands.",
+      "Extend the left leg out along the mat and reach both arms forward.",
+      "Exhale as you draw the left knee in and the arms back to the shin.",
+      "Inhale as you extend the right leg and reach the arms long.",
+      "Alternate sides with a steady rhythm for 6 to 10 reps."
+    ],
+    "safety_note": "If the low back arches off the mat, reduce the leg reach and keep the movement smaller."
+  },
+  {
+    "name": "Single Straight Leg Stretch",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["abs", "quadriceps"],
+    "muscles_secondary": ["hamstring", "obliques"],
+    "description": "One leg is lowered toward the floor while the other stays extended, demanding more hamstring and hip-flexor control than the bent-knee version.",
+    "instructions": [
+      "Begin in a chest lift with the left leg extended and the right knee hugged in.",
+      "Keep the right shin parallel to the floor and the hands on the shin.",
+      "Exhale and lower the left leg only as far as the low back stays flat.",
+      "Inhale and draw the left knee back toward the chest.",
+      "Keep the sacrum heavy into the mat on every repetition.",
+      "Complete 5 to 8 reps, then switch the working leg."
+    ],
+    "safety_note": "Stop the leg lower range earlier if the pelvis tilts or the back lifts off the mat."
+  },
+  {
+    "name": "Double Straight Leg Stretch",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["hamstring", "obliques", "front-deltoids"],
+    "description": "Both legs extend to a low diagonal while the arms reach overhead, then both return together. It is a progression from the single-leg version and challenges full-trunk control.",
+    "instructions": [
+      "Start in a chest lift with both knees drawn into tabletop.",
+      "Exhale and extend both legs out to a long low diagonal.",
+      "Simultaneously reach the arms overhead past the ears.",
+      "Keep the lumbar spine glued to the mat as the legs lower.",
+      "Inhale and draw the knees back in while the arms circle around to the shins.",
+      "Repeat 5 to 8 times with a smooth counter-rhythm of breath."
+    ],
+    "safety_note": "A pronounced arch in the lower back means the legs are extended too far; shorten the reach."
+  },
+  {
+    "name": "Criss-Cross",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["obliques"],
+    "muscles_secondary": ["abs", "front-deltoids"],
+    "description": "The elbow travels toward the opposite knee as the same-side straight leg extends, creating a controlled rotational crunch.",
+    "instructions": [
+      "Lie on your back with both legs extended and the arms out to a T at shoulder height.",
+      "Lift the head and shoulders and draw the right knee toward the chest.",
+      "Exhale and rotate, reaching the left elbow toward the right knee.",
+      "Extend the left leg long along the mat as you rotate.",
+      "Inhale to return to center, then repeat on the opposite side.",
+      "Alternate sides in a controlled rhythm for 8 to 12 total reps."
+    ],
+    "safety_note": "Pulling on the neck can strain it; let the arm reach do the work, not the hands."
+  },
+  {
+    "name": "Rolling Like a Ball",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["obliques", "upper-back"],
+    "description": "You balance on your upper back in a tucked ball shape and rock forward and back, using the abdominals to control the momentum.",
+    "instructions": [
+      "Sit on the mat, exhale and roll onto your shoulders tucking the chin.",
+      "Draw the knees toward the chest and clasp the shins with your hands.",
+      "Tuck the chin firmly so the neck stays safe on the mat.",
+      "Exhale and rock forward, balancing on the shoulder blades.",
+      "Inhale and rock back toward the start without letting the feet touch down.",
+      "Repeat 4 to 6 rolls, then carefully sit up and rest."
+    ],
+    "safety_note": "Never roll directly over the cervical spine; keep the chin tucked and the weight on the upper back."
+  },
+  {
+    "name": "Double Leg Kick",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["quadriceps", "obliques"],
+    "description": "From a chest lift with both legs in tabletop, the legs kick long and return twice per breath cycle. The trunk must stay lifted and stable throughout.",
+    "instructions": [
+      "Lie on your back, lift the head and shoulders, and bring the knees to tabletop.",
+      "Exhale and kick both legs straight out on a low diagonal.",
+      "Keep the low back imprinted and the chest lift maintained.",
+      "Inhale and draw the knees back to tabletop.",
+      "Exhale for a second kick long, inhale to return.",
+      "Continue for 6 to 10 kick cycles."
+    ],
+    "safety_note": "If the lower back lifts, narrow the kick height rather than letting the pelvis tilt."
+  },
+  {
+    "name": "Corkscrew",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "expert",
+    "muscles_primary": ["abs", "obliques"],
+    "muscles_secondary": ["hamstring", "adductor"],
+    "description": "Both legs rotate in wide circles around the stationary trunk, first in one direction then the other. It demands serious hip mobility combined with abdominal control.",
+    "instructions": [
+      "Lie flat with the arms out to a T and both legs extended.",
+      "Keep the pelvis and shoulders heavy as the legs lift slightly.",
+      "Circle the legs over toward the right, opening the hips wide.",
+      "Reverse the direction and circle the legs over toward the left.",
+      "Trace a full circle in each direction without letting the ribs flare.",
+      "Complete 3 to 5 circles each way, moving slowly and deliberately."
+    ],
+    "safety_note": "Skip this if you have low-back sensitivity; the wide rotation can stress the lumbar spine."
+  },
+  {
+    "name": "Neck Pull",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["abs", "neck"],
+    "muscles_secondary": ["trapezius"],
+    "description": "A chest-lift hold where the arms pull the head into deeper flexion while the legs extend long. It builds endurance in the deep neck flexors and abdominals together.",
+    "instructions": [
+      "Lie on your back with the legs extended and the arms by the sides.",
+      "Exhale, lift the head and shoulders, and place the hands behind the neck.",
+      "Extend the legs to a diagonal the low back can support.",
+      "Keep the abdominals engaged as the head gently pulls forward.",
+      "Hold the position for 4 to 6 slow breaths.",
+      "Lower with control and repeat 3 to 5 times."
+    ],
+    "safety_note": "Do not yank the head; the pull should be light and the neck comfortable throughout."
+  },
+  {
+    "name": "Toe Taps",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["quadriceps", "obliques"],
+    "description": "From a chest lift, one straight leg taps the floor and returns while the trunk stays lifted. It trains alternating-leg control with a stable ribcage.",
+    "instructions": [
+      "Begin in a chest lift with both legs extended along the mat.",
+      "Keep the low back pressed down and the gaze toward the knees.",
+      "Exhale and lower the right leg until the toes graze the floor.",
+      "Inhale and draw the leg back up without letting the pelvis roll.",
+      "Alternate legs, keeping the movement small and controlled.",
+      "Complete 6 to 10 taps per side."
+    ],
+    "safety_note": "Keep the tap shallow; going too deep usually pulls the lower back off the mat."
+  },
+  {
+    "name": "Single Leg Ring",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["abs", "obliques"],
+    "muscles_secondary": ["adductor", "abductors"],
+    "description": "One leg opens out to the side and returns while the opposite knee stays drawn in, creating a ring-like path through the lower abs and hips.",
+    "instructions": [
+      "Start in a chest lift with the right knee hugged in and the left leg long.",
+      "Exhale and open the left leg out to the side, keeping the hip flexed slightly.",
+      "Keep the pelvis square and the low back stable.",
+      "Inhale and draw the left leg back to the starting position.",
+      "Trace a smooth ring shape with the working leg.",
+      "Do 5 to 8 reps, then switch to the right leg."
+    ],
+    "safety_note": "Keep the movement in the hip joint; if the lower back rolls, reduce the opening range."
+  },
+  {
+    "name": "Side Plank",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["obliques", "abductors"],
+    "muscles_secondary": ["trapezius"],
+    "description": "A lateral hold on one forearm where the hips lift high and the top leg stacks over the bottom. It loads the lateral line of the trunk from ribs to ankle.",
+    "instructions": [
+      "Lie on your right side with the right elbow under the shoulder.",
+      "Place the left hand on the left hip or reach it overhead.",
+      "Press through the forearm and lift the hips until the body is one straight line.",
+      "Stack the left foot in front of the right and lengthen both leg lines.",
+      "Hold for 4 to 6 slow breaths, keeping the top hip lifted away from the floor.",
+      "Lower with control and repeat on the other side."
+    ],
+    "safety_note": "If the shoulder of the supporting arm feels pinched, drop to the knee for support."
+  },
+  {
+    "name": "Dead Bug",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["obliques"],
+    "description": "On the back, opposite arm and leg lower toward the floor while the lumbar spine stays pressed into the mat. It teaches trunk stability while the limbs move.",
+    "instructions": [
+      "Lie on your back with the arms pointing at the ceiling and knees over hips in tabletop.",
+      "Press the low back gently into the mat and brace the abdominals.",
+      "Exhale and lower the right arm overhead while the left leg extends long.",
+      "Inhale and return both to the starting position.",
+      "Exhale and switch: left arm with the right leg.",
+      "Complete 6 to 8 reps per side without letting the back arch."
+    ],
+    "safety_note": "Keep the movement slow; rushing usually lets the lower back pop off the mat."
+  },
+  {
+    "name": "Hollow Hold",
+    "category": "Pilates",
+    "subcategory": "Core",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["obliques", "quadriceps"],
+    "description": "The shoulder blades and legs lift off the floor into a banana shape, held as one long hollow line. It is a sustained full-trunk flexion hold.",
+    "instructions": [
+      "Lie on your back with the arms long by the ears and legs straight.",
+      "Exhale and press the low back flat into the mat.",
+      "Lift the head, shoulders and legs a few inches off the floor.",
+      "Stack the shoulders over the ribs and point the toes long.",
+      "Hold the shape for 15 to 30 seconds, breathing shallowly but steadily.",
+      "Lower gently and rest before repeating 2 to 4 times."
+    ],
+    "safety_note": "If the back arches, bend the knees slightly to make the hold accessible."
+  },
+  {
+    "name": "Teaser",
+    "category": "Pilates",
+    "subcategory": "Full Body",
+    "equipment_type": "Mat",
+    "level": "expert",
+    "muscles_primary": ["abs", "quadriceps"],
+    "muscles_secondary": ["hamstring", "obliques"],
+    "description": "The signature balance exercise: the body folds into a V from supine, balancing on the sit bones with legs and arms extended. It demands precise control and long hamstrings.",
+    "instructions": [
+      "Lie on your back with the legs together and arms reaching overhead.",
+      "Exhale, lift the head and shoulders, and raise both legs to a diagonal.",
+      "Fold forward from the hips, extending the arms parallel to the legs.",
+      "Balance on the sit bones with a long, flat back and straight legs.",
+      "Inhale to lower back to start with the same control you rose with.",
+      "Complete 3 to 6 repetitions, resting between reps if form breaks."
+    ],
+    "safety_note": "Avoid this during pregnancy or with acute low-back pain; rounding the back under load is the main risk."
+  },
+  {
+    "name": "Open Leg Rocker",
+    "category": "Pilates",
+    "subcategory": "Full Body",
+    "equipment_type": "Mat",
+    "level": "expert",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["hamstring", "obliques"],
+    "description": "From a tucked roll, the legs open wide and the body rocks forward onto the shoulders before rolling back. It combines spinal articulation with deep abdominal strength.",
+    "instructions": [
+      "Start curled on your back, hands beside the ears, knees toward the chest.",
+      "Exhale and extend both legs open to a wide diagonal.",
+      "Fold the trunk forward, reaching the arms toward the toes.",
+      "Rock forward onto the shoulder blades, keeping the hips lifted.",
+      "Inhale and roll back, closing the legs to the tuck position.",
+      "Repeat 3 to 5 times with smooth, continuous momentum."
+    ],
+    "safety_note": "Keep the chin tucked throughout; the shoulders, not the neck, carry the weight."
+  },
+  {
+    "name": "Plank",
+    "category": "Pilates",
+    "subcategory": "Full Body",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["obliques", "trapezius"],
+    "description": "A forearm hold with the body braced in one straight line from ears to heels. It builds whole-trunk endurance and shoulder stability.",
+    "instructions": [
+      "Place the forearms on the mat with elbows under the shoulders.",
+      "Step the feet back and lift the hips to a straight line.",
+      "Press the forearms down and draw the shoulder blades away from the ears.",
+      "Squeeze the glutes and brace the abdominals without holding your breath.",
+      "Hold for 20 to 45 seconds with even, quiet breathing.",
+      "Lower the knees and rest, then repeat 2 to 3 times."
+    ],
+    "safety_note": "Let the hips sag or pike only as much as the trunk stays braced; quality beats duration."
+  },
+  {
+    "name": "Wide Plank",
+    "category": "Pilates",
+    "subcategory": "Full Body",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["obliques", "trapezius"],
+    "description": "The same braced line as a standard plank but with the feet set wider than hip distance. The wide base invites more adductor and oblique engagement.",
+    "instructions": [
+      "Start on the forearms with the hands clasped or flat on the mat.",
+      "Step the feet out wider than the hips with the toes turned slightly out.",
+      "Lift the hips and create one straight line from ears to heels.",
+      "Draw the inner thighs toward each other to activate the adductors.",
+      "Hold for 20 to 40 seconds while breathing steadily.",
+      "Repeat 2 to 3 times."
+    ],
+    "safety_note": "Keep the knees soft-eyed, not locked back; stop if the shoulders collapse inward."
+  },
+  {
+    "name": "Chest Stand",
+    "category": "Pilates",
+    "subcategory": "Back",
+    "equipment_type": "Mat",
+    "level": "expert",
+    "muscles_primary": ["upper-back", "trapezius"],
+    "muscles_secondary": ["neck"],
+    "description": "An inversion where the chest and upper back bear the weight while the legs extend overhead. It trains cervical and thoracic extension strength under control.",
+    "instructions": [
+      "Kneel and clasp the hands behind the head with the elbows narrow.",
+      "Tuck the chin and place the crown of the head lightly on the mat.",
+      "Exhale and press through the elbows, lifting the chest off the floor.",
+      "Extend the legs long and point the toes, keeping the hips slightly above the shoulders.",
+      "Hold for 3 to 5 breaths with the neck long and relaxed.",
+      "Lower slowly to the mat and rest before repeating 2 to 3 times."
+    ],
+    "safety_note": "Never let the head take the weight; this is contraindicated with neck or high-blood-pressure issues."
+  },
+  {
+    "name": "Swan Dive Prep",
+    "category": "Pilates",
+    "subcategory": "Back",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["lower-back", "upper-back"],
+    "muscles_secondary": ["gluteal", "triceps"],
+    "description": "A prone preparation where the chest lifts and the arms slide forward into a dive shape before returning. It builds extension endurance through the whole back line.",
+    "instructions": [
+      "Lie face down with the hands under the shoulders and legs hip-width.",
+      "Draw the abdominals up and lengthen the tailbone toward the heels.",
+      "Exhale and press the chest forward and up, sliding the arms forward.",
+      "Keep the shoulders wide and away from the ears as you reach.",
+      "Inhale and bend the elbows, drawing the chest back down with control.",
+      "Repeat 5 to 8 times."
+    ],
+    "safety_note": "Keep the lift gentle and symmetrical; stop if you feel pinching in the lower back."
+  },
+  {
+    "name": "Mermaid",
+    "category": "Pilates",
+    "subcategory": "Back",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["obliques"],
+    "muscles_secondary": ["abductors", "upper-back"],
+    "description": "A seated side bend where the top arm arcs over the head and lengthens the whole side body. It opens the intercostals and strengthens the lateral trunk.",
+    "instructions": [
+      "Sit tall with the legs extended or bent comfortably to one side.",
+      "Place the working hand on the mat beside the hip for support.",
+      "Inhale and lengthen the spine up through the crown of the head.",
+      "Exhale and side-bend, reaching the top arm over the ear.",
+      "Keep both sit bones heavy and the ribs even on both sides.",
+      "Hold for 2 to 3 breaths, then arc back up and repeat 4 to 6 times per side."
+    ],
+    "safety_note": "Do not collapse into the low shoulder; keep the neck long and the stretch even."
+  },
+  {
+    "name": "Bird Dog",
+    "category": "Pilates",
+    "subcategory": "Back",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["lower-back", "gluteal"],
+    "muscles_secondary": ["upper-back", "abductors"],
+    "description": "From all fours, the opposite arm and leg extend long while the trunk stays level. It trains back-endurance and cross-body coordination together.",
+    "instructions": [
+      "Start on hands and knees with a neutral spine.",
+      "Exhale and extend the right arm forward and the left leg back.",
+      "Keep the hips square and imagine a glass of water balanced on the low back.",
+      "Reach long through the heel and fingertips without arching.",
+      "Hold for 2 to 3 breaths, then return with control.",
+      "Switch sides and complete 5 to 8 reps per side."
+    ],
+    "safety_note": "Move slowly; if the hips rotate or the back arches, shorten the reach."
+  },
+  {
+    "name": "Shoulder Bridge",
+    "category": "Pilates",
+    "subcategory": "Glutes",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["gluteal", "hamstring"],
+    "muscles_secondary": ["lower-back", "abductors"],
+    "description": "On the back, the hips lift to a straight line from knees to shoulders. It powers the posterior chain and opens the front of the hips.",
+    "instructions": [
+      "Lie on your back with the knees bent and feet hip-width apart.",
+      "Draw the navel gently in and press the low back toward the mat.",
+      "Exhale and press through the heels, lifting the hips vertebra by vertebra.",
+      "Squeeze the glutes at the top without overarching the lumbar spine.",
+      "Inhale and lower down one vertebra at a time.",
+      "Repeat 8 to 12 times."
+    ],
+    "safety_note": "Keep the knees tracking over the ankles; they should not cave inward at the top."
+  },
+  {
+    "name": "Single Leg Shoulder Bridge",
+    "category": "Pilates",
+    "subcategory": "Glutes",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["gluteal", "hamstring"],
+    "muscles_secondary": ["obliques", "abductors"],
+    "description": "The bridge hold with one leg extended long, forcing the hips to stay level against the added lever. It challenges the glute medius as much as the glute max.",
+    "instructions": [
+      "Lie on your back with the right foot near the hips and the left leg extended.",
+      "Exhale and lift the hips into a bridge with the right leg.",
+      "Extend the left leg parallel to the floor, toes pointed.",
+      "Keep the pelvis level; resist any tilt toward the working side.",
+      "Hold for 3 to 5 breaths, then lower with control.",
+      "Complete 5 to 8 reps per side."
+    ],
+    "safety_note": "If the hips drop, bend the knee of the extended leg to reduce the lever."
+  },
+  {
+    "name": "Double Leg Circle",
+    "category": "Pilates",
+    "subcategory": "Legs",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["abs", "obliques"],
+    "muscles_secondary": ["adductor", "abductors"],
+    "description": "Both legs circle together around a fixed point while the trunk stays still, the two-leg companion to the single leg circle. The pelvis must not shift.",
+    "instructions": [
+      "Lie on your back with the arms by the sides and both legs lifted toward the ceiling.",
+      "Keep the low back heavy and the abdominals engaged.",
+      "Exhale and circle both legs out to the right, keeping them together.",
+      "Inhale and draw them back over the center.",
+      "Exhale and circle to the left, then return.",
+      "Complete 5 circles each direction."
+    ],
+    "safety_note": "The legs travel as one unit; if they separate, the abdominals have lost the pelvis — slow down."
+  },
+  {
+    "name": "Scissors",
+    "category": "Pilates",
+    "subcategory": "Legs",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["quadriceps", "adductor", "obliques"],
+    "description": "Lying on the back, the legs cross above and below in a continuous scissor motion while the trunk stays lifted. It burns the lower abs and hip flexors.",
+    "instructions": [
+      "Lie flat with the legs extended and the arms by the sides or under the hips.",
+      "Keep the low back pressed into the mat and the chest lightly lifted.",
+      "Exhale and cross the right leg over the left at ankle height.",
+      "Inhale and uncross, then switch the crossing leg.",
+      "Keep the motion small, continuous and even.",
+      "Continue for 20 to 30 seconds."
+    ],
+    "safety_note": "Keep the crosses low and controlled; large swings usually pull the back off the mat."
+  },
+  {
+    "name": "Leg Pull Front",
+    "category": "Pilates",
+    "subcategory": "Legs",
+    "equipment_type": "Mat",
+    "level": "intermediate",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": ["quadriceps", "hamstring"],
+    "description": "One knee draws to the chest while the opposite leg extends, alternating in a pulling rhythm. It coordinates hip flexion with abdominal stability.",
+    "instructions": [
+      "Lie on your back with the legs extended and the arms by the sides.",
+      "Exhale and draw the right knee toward the chest, hands resting on the shin.",
+      "Keep the low back imprinted and the chest lift light.",
+      "Inhale and extend the right leg long while the left knee stays in.",
+      "Exhale and switch: left knee in, right leg extends.",
+      "Alternate for 6 to 10 smooth repetitions."
+    ],
+    "safety_note": "Keep the pull small at first; the back must stay quiet while the legs move."
+  },
+  {
+    "name": "Hip Circles",
+    "category": "Pilates",
+    "subcategory": "Legs",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abductors"],
+    "muscles_secondary": ["gluteal", "obliques"],
+    "description": "With the knees bent and falling to one side, the hips trace circles along the floor. It mobilizes the hip joints while the abdominals control the pelvis.",
+    "instructions": [
+      "Lie on your back with the arms out to a T and the knees bent.",
+      "Let both knees fall to the right under control.",
+      "Exhale and circle the knees up and over toward the left.",
+      "Keep the shoulders heavy and the movement driven from the hips.",
+      "Trace a full circle, then reverse direction.",
+      "Complete 4 to 6 circles each way."
+    ],
+    "safety_note": "Keep the circle smooth; jerking the knees can strain the hip flexors."
+  },
+  {
+    "name": "Spinal Twist",
+    "category": "Pilates",
+    "subcategory": "Warm-up",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["obliques"],
+    "muscles_secondary": ["lower-back"],
+    "description": "A supine rotation where the knees sweep to one side and return, releasing the back and waking the obliques. It is a classic classical-Pilates warm-up.",
+    "instructions": [
+      "Lie on your back with the arms out to a T, palms down.",
+      "Exhale and draw both bent knees toward the right side.",
+      "Keep both shoulders heavy on the mat and the gaze toward the left hand.",
+      "Inhale and sweep the knees back to center with control.",
+      "Exhale and repeat to the left side.",
+      "Complete 4 to 6 sweeps per direction."
+    ],
+    "safety_note": "Never force the knee down; let the stretch find its own depth."
+  },
+  {
+    "name": "Lateral Chest Breathing",
+    "category": "Pilates",
+    "subcategory": "Warm-up",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abs"],
+    "muscles_secondary": [],
+    "description": "The signature Pilates breath: inhale to expand the lower ribs sideways and exhale to draw the abdominals in. It sets the breath pattern used throughout the whole workout.",
+    "instructions": [
+      "Sit or lie comfortably with the hands on the lower ribs.",
+      "Inhale slowly through the nose, spreading the ribs outward into the hands.",
+      "Keep the chest and shoulders quiet as the ribs expand laterally.",
+      "Exhale fully through the mouth, drawing the navel toward the spine.",
+      "Feel the abdominals hollow as the air empties.",
+      "Repeat 5 to 10 breaths with a full exhale each time."
+    ],
+    "safety_note": null
+  },
+  {
+    "name": "Pelvic Tilt",
+    "category": "Pilates",
+    "subcategory": "Warm-up",
+    "equipment_type": "Mat",
+    "level": "beginner",
+    "muscles_primary": ["abs", "gluteal"],
+    "muscles_secondary": ["lower-back"],
+    "description": "A small pelvic rock that finds the neutral spine and teaches the imprint-and-release control used in every other exercise. It is usually the first movement of the session.",
+    "instructions": [
+      "Lie on your back with the knees bent and feet hip-width apart.",
+      "Notice the natural arch of the low back, then flatten it gently.",
+      "Exhale and tilt the pelvis, pressing the lumbar spine into the mat.",
+      "Inhale and release a quarter of the way back, keeping a neutral arch.",
+      "Move between the two positions with small, controlled rocking.",
+      "Repeat 8 to 10 times while breathing evenly."
+    ],
+    "safety_note": null
+  }
+]
