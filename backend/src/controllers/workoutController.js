@@ -74,13 +74,18 @@ const searchExercises = async (req, res) => {
     // so "bi", "bis", "bicep", "biceps" etc. map to a subcategory filter
     // rather than being expanded into a name search word.
     // ----------------------------------------------------------------
-    let subcategoryFilter = null; // null = no filter; 'Biceps' | 'Triceps'
-    let armsOnly = false;         // true = category = Arms (both subcategories)
+    // Phase 3-1 fix: this used to filter on subcategory = 'Biceps'/'Triceps',
+    // but no exercise row carries those subcategory values (Arms rows have an
+    // empty subcategory), so every search containing those words returned zero
+    // results — including the carried "Triceps Pushdown" bug. The filter now
+    // matches the muscle arrays instead.
+    let muscleFilter = null;     // null = no filter; 'biceps' | 'triceps'
+    let armsOnly = false;        // true = category = Arms
 
     if (/\b(bi|bis|bicep|biceps)\b/.test(rawTerm)) {
-      subcategoryFilter = 'Biceps';
+      muscleFilter = 'biceps';
     } else if (/\b(tri|tris|tricep|triceps)\b/.test(rawTerm)) {
-      subcategoryFilter = 'Triceps';
+      muscleFilter = 'triceps';
     } else if (/\b(arms?)\b/.test(rawTerm)) {
       armsOnly = true;
     }
@@ -129,15 +134,17 @@ const searchExercises = async (req, res) => {
     // keyword (arms / biceps / triceps), skip name LIKE search entirely
     // and just return all exercises in that category/subcategory.
     // ----------------------------------------------------------------
-    const isCategoryOnlySearch = (subcategoryFilter || armsOnly) &&
+    const isCategoryOnlySearch = (muscleFilter || armsOnly) &&
       /^(arms?|bi|bis|bicep|biceps|tri|tris|tricep|triceps)$/.test(rawTerm);
 
     if (isCategoryOnlySearch) {
       let catQuery, catParams;
-      if (subcategoryFilter) {
+      if (muscleFilter) {
         catQuery = `SELECT id, name, description, category, subcategory, equipment_type
-                    FROM exercises WHERE subcategory = $1 ORDER BY name LIMIT $2 OFFSET $3`;
-        catParams = [subcategoryFilter, limit, offset];
+                    FROM exercises
+                    WHERE $1 = ANY(muscles_primary) OR $1 = ANY(muscles_secondary)
+                    ORDER BY name LIMIT $2 OFFSET $3`;
+        catParams = [muscleFilter, limit, offset];
       } else {
         catQuery = `SELECT id, name, description, category, subcategory, equipment_type
                     FROM exercises WHERE category = 'Arms' ORDER BY subcategory, name LIMIT $1 OFFSET $2`;
@@ -212,9 +219,10 @@ const searchExercises = async (req, res) => {
 
     // Build subcategory / category WHERE clause (for mixed searches like "db bicep")
     let categoryClause = '';
-    if (subcategoryFilter) {
-      allParams.push(subcategoryFilter);
-      categoryClause = `AND subcategory = $${paramIdx}`;
+    if (muscleFilter) {
+      // Phase 3-1: muscle arrays, not the (unused) subcategory column.
+      allParams.push(muscleFilter);
+      categoryClause = `AND ($${paramIdx} = ANY(muscles_primary) OR $${paramIdx} = ANY(muscles_secondary))`;
       paramIdx++;
     } else if (armsOnly) {
       allParams.push('Arms');
@@ -622,7 +630,8 @@ const getWorkouts = async (req, res) => {
 
 // Add before module.exports
 // Timer modes tag their sets (migration 028); anything else is a normal set.
-const LOGGABLE_SET_TYPES = new Set(['normal', 'warmup', 'drop', 'superset', 'emom', 'tabata', 'amrap', 'interval']);
+// Phase 3-1: 'failure' joins the loggable types (set-type chips on the Log Set card).
+const LOGGABLE_SET_TYPES = new Set(['normal', 'warmup', 'drop', 'superset', 'emom', 'tabata', 'amrap', 'interval', 'failure']);
 
 // Sets and cardio segments only go into a workout that is still running
 // (a cancelled or finished one, e.g. closed on another device, refuses them).
