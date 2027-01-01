@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from 'react';
-import { playBeep, isTimerAudioEnabled, setTimerAudioEnabled, onTimerAudioChange, primeAudio } from './audioCues';
+import { playBeep, scheduleCountdownBeeps, scheduleClickPattern, isTimerAudioEnabled, setTimerAudioEnabled, onTimerAudioChange, primeAudio } from './audioCues';
 import './WorkoutTimers.css';
 import ExerciseVideo from './ExerciseVideo';
 
@@ -104,6 +104,34 @@ function SoundToggle() {
   );
 }
 
+// Per-second clicks (Phase 3-2): a tick every second of a timed phase. An
+// option, so off by default; the timer Sound switch still silences every click.
+const TIMER_CLICKS_KEY = 'ripfit_timer_clicks';
+
+function isTimerClicksEnabled() {
+  try { return localStorage.getItem(TIMER_CLICKS_KEY) === 'true'; } catch { return false; }
+}
+
+function setTimerClicksEnabled(on) {
+  try { localStorage.setItem(TIMER_CLICKS_KEY, String(!!on)); } catch { /* storage unavailable */ }
+}
+
+/** Per-second click option, shown next to the Sound switch in timer panels. */
+function ClicksToggle({ on, onToggle }) {
+  return (
+    <button
+      type="button"
+      className={`wt-sound-btn ${on ? 'on' : 'off'}`}
+      onClick={onToggle}
+      aria-pressed={on}
+      data-testid="wt-clicks-btn"
+      title="One click every second during timed phases"
+    >
+      {on ? 'Clicks: On' : 'Clicks: Off'}
+    </button>
+  );
+}
+
 export const TIMER_MODES = [
   { key: 'interval', label: 'Interval Timer', info: 'Work for a set duration, rest, repeat for a set number of rounds.' },
   { key: 'emom', label: 'EMOM', info: 'Complete a target number of reps every minute, on the minute.' },
@@ -125,13 +153,14 @@ function InfoToggle({ text, label }) {
 }
 
 /** Panel title row: name, ⓘ (when the mode has a description), sound toggle. */
-function PanelHead({ title, info }) {
+function PanelHead({ title, info, clicks }) {
   return (
     <div className="wt-panel-head">
       <div className="wt-panel-title-wrap">
         <h4 className="wt-panel-title">{title}</h4>
         {info && <InfoToggle text={info} label={title} />}
       </div>
+      {clicks && <ClicksToggle on={clicks.on} onToggle={clicks.onToggle} />}
       <SoundToggle />
     </div>
   );
@@ -173,7 +202,7 @@ function buildPhases(mode, cfg) {
  *
  * `phases` must be a stable reference (state), or null before setup.
  */
-function useCountdown(phases, { onPhaseEnd, onComplete }) {
+function useCountdown(phases, { onPhaseEnd, onComplete, clicksOn = false }) {
   const [phaseIdx, setPhaseIdx] = useState(0);
   const [remaining, setRemaining] = useState(0);
   const [running, setRunning] = useState(false);
@@ -183,6 +212,10 @@ function useCountdown(phases, { onPhaseEnd, onComplete }) {
   const autoStartRef = useRef(false);
   const cbRef = useRef({ onPhaseEnd, onComplete });
   cbRef.current = { onPhaseEnd, onComplete };
+  // Read inside the interval callback without adding clicksOn to the effect's
+  // dependency list: toggling clicks mid-run must not restart the interval.
+  const clicksOnRef = useRef(clicksOn);
+  clicksOnRef.current = clicksOn;
 
   // A new phase list starts from its first phase — and runs straight away
   // when armed by `startWith` (the old code kept remaining at 0 here, so the
@@ -214,8 +247,9 @@ function useCountdown(phases, { onPhaseEnd, onComplete }) {
         return;
       }
 
-      // Phase boundary reached.
-      playBeep({ frequency: 880 });   // no-op when timer audio is off
+      // Phase boundary reached. With per-second clicks on, the next phase's
+      // accent click marks the change instead of the transition beep.
+      if (!clicksOnRef.current) playBeep({ frequency: 880 });   // no-op when timer audio is off
       if (navigator.vibrate) navigator.vibrate(150);
 
       const endedIdx = idxRef.current;
@@ -299,6 +333,68 @@ function TimerRunner({ mode, exerciseName, blockMode, setsBefore = 0, onClose, o
   const [tabataLog, setTabataLog] = useState([]);       // [{ round, reps }] completed
   const [intervalRounds, setIntervalRounds] = useState(0);
   const [logError, setLogError] = useState('');
+  // Per-second clicks option (Phase 3-2), owned here so the engine and the
+  // panel toggle share one source of truth. The whole schedule is built in
+  // the Start tap (like the tempo track), never in an effect, so React's
+  // double-invoked effects (StrictMode, dev) can't queue it twice.
+  const [clicksOn, setClicksOn] = useState(isTimerClicksEnabled);
+  const clickCtrlRef = useRef(null);
+  const cancelClicks = () => { clickCtrlRef.current?.(); clickCtrlRef.current = null; };
+
+  /** Seconds of the schedule gone by when the timer sits `remaining` into phase `phaseIdx`. */
+  const elapsedFor = (phasesList, phaseIdx, remaining) => {
+    const before = (phasesList || []).slice(0, phaseIdx).reduce((a, p) => a + p.seconds, 0);
+    const phase = phasesList?.[phaseIdx];
+    return before + (phase ? Math.max(0, phase.seconds - remaining) : 0);
+  };
+
+  /**
+   * Queues one click per second of the whole phase list: a tick every second,
+   * an accent on the first second of every phase but the first (the lead-in's
+   * "go" beep marks that moment). `fromSecond` skips what already ran (a
+   * resume); `startDelay` waits out a lead-in. Queued through the shared
+   * look-ahead scheduler, so a long run doesn't queue thousands of nodes and
+   * muting the Sound switch mid-run silences later clicks.
+   */
+  const scheduleWorkoutClicks = (phasesList, { fromSecond = 0, startDelay = 0 } = {}) => {
+    cancelClicks();
+    if (!isTimerClicksEnabled() || !phasesList?.length) return;
+    const beats = [];
+    let at = 0;
+    phasesList.forEach((p, i) => {
+      for (let s = 0; s < p.seconds; s++) {
+        if (i === 0 && s === 0) continue;             // the lead-in's "go" covers it
+        beats.push({ at: at + s, sound: s === 0 ? 'accent' : 'tick' });
+      }
+      at += p.seconds;
+    });
+    const remainingBeats = beats.filter(b => b.at >= fromSecond);
+    const total = at - fromSecond;
+    if (!remainingBeats.length || total <= 0) return;
+    clickCtrlRef.current = scheduleClickPattern({
+      beats: remainingBeats.map(b => ({ ...b, at: b.at - fromSecond })),
+      cycleSeconds: total,
+      cycles: 1,
+      startDelay,
+    });
+  };
+
+  const toggleClicks = () => {
+    const next = !clicksOn;
+    setClicksOn(next);
+    setTimerClicksEnabled(next);
+    if (!next) { cancelClicks(); return; }
+    // Toggled on mid-run: queue the seconds still to come.
+    if (timer.running && phases?.length && !timer.finished) {
+      scheduleWorkoutClicks(phases, { fromSecond: elapsedFor(phases, timer.phaseIdx, timer.remaining) });
+    }
+  };
+  const clicksProps = { on: clicksOn, onToggle: toggleClicks };
+  // 3-2-1 lead-in before the first phase (Phase 3-2): seconds remaining, or
+  // null when no lead-in is running. The beeps are scheduled once, inside
+  // the Start tap, on the audio clock; this countdown follows them visually.
+  const LEAD_IN_COUNT = 3;
+  const [leadIn, setLeadIn] = useState(null);
   const tabataRepsRef = useRef(tabataReps);
   tabataRepsRef.current = tabataReps;
   // set_number = minute / interval number, offset by sets this exercise already
@@ -318,6 +414,7 @@ function TimerRunner({ mode, exerciseName, blockMode, setsBefore = 0, onClose, o
   };
 
   const timer = useCountdown(phases, {
+    clicksOn,
     onPhaseEnd: (phase) => {
       if (!phase) return;
       if (mode === 'emom') {
@@ -352,13 +449,52 @@ function TimerRunner({ mode, exerciseName, blockMode, setsBefore = 0, onClose, o
 
   const startTimer = () => {
     primeAudio();   // unlock audio inside the tap (iOS), for beeps and a tempo track
-    setBaseRef.current = setsBefore;
-    timer.armStart();
-    setPhases(buildPhases(mode, cfg));   // new list → engine resets and starts
-    setHasStarted(true);
+    // 3-2-1 lead-in: three ticks one second apart, then the "go" beep exactly
+    // when the first phase begins (Phase 3-2). The visual countdown below
+    // follows the same schedule.
+    scheduleCountdownBeeps(LEAD_IN_COUNT);
+    // Clicks (Phase 3-2) begin with the lead-in and run through every phase.
+    scheduleWorkoutClicks(buildPhases(mode, cfg), { startDelay: LEAD_IN_COUNT });
+    setLeadIn(LEAD_IN_COUNT);
   };
 
+  // The visual lead-in: one number per second, then the run begins as the
+  // "go" beep sounds. Cancelled by Reset / Close / Cancel, which set it to null.
+  useEffect(() => {
+    if (leadIn === null) return undefined;
+    if (leadIn <= 0) {
+      setLeadIn(null);
+      setBaseRef.current = setsBefore;
+      timer.armStart();
+      setPhases(buildPhases(mode, cfg));   // new list → engine resets and starts
+      setHasStarted(true);
+      return undefined;
+    }
+    const id = setTimeout(() => setLeadIn(n => n - 1), 1000);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [leadIn]);
+
+  // Anything still queued when the panel goes away (exercise change, tab
+  // switch) is cancelled; Close and Reset cancel through their own handlers.
+  useEffect(() => () => cancelClicks(), []);   // eslint-disable-line react-hooks/exhaustive-deps
+
+  const pauseTimer = () => { cancelClicks(); timer.pause(); };
+
+  const resumeTimer = () => {
+    primeAudio();
+    // Clicks resume with the seconds still to come in the schedule.
+    if (clicksOn && phases?.length) {
+      scheduleWorkoutClicks(phases, { fromSecond: elapsedFor(phases, timer.phaseIdx, timer.remaining) });
+    }
+    timer.start();
+  };
+
+  const finishTimer = () => { cancelClicks(); timer.finishNow(); };
+
   const resetTimer = () => {
+    setLeadIn(null);
+    cancelClicks();
     timer.reset();
     setHasStarted(false);
     setEmomPending([]);
@@ -372,6 +508,8 @@ function TimerRunner({ mode, exerciseName, blockMode, setsBefore = 0, onClose, o
   };
 
   const closeTimer = () => {
+    setLeadIn(null);
+    cancelClicks();
     setHasStarted(false);
     onClose();
   };
@@ -421,11 +559,27 @@ function TimerRunner({ mode, exerciseName, blockMode, setsBefore = 0, onClose, o
     return { mode, label: def.label, sets, detail, elapsedSeconds: elapsed };
   };
 
+  // ── Lead-in screen (Phase 3-2): 3-2-1 before the first phase ──
+  if (leadIn !== null) {
+    return (
+      <div className="wt-panel" data-testid="wt-leadin">
+        <PanelHead title={def.label} info={def.info} clicks={clicksProps} />
+        <div className="wt-clock work">
+          <div className="wt-clock-phase">Get ready</div>
+          <div className="wt-clock-time" data-testid="wt-leadin-count">{leadIn > 0 ? leadIn : 'Go'}</div>
+        </div>
+        <div className="wt-panel-actions">
+          <button className="wt-btn" onClick={closeTimer}>Cancel</button>
+        </div>
+      </div>
+      );
+  }
+
   // ── Setup screen ──
   if (!phases) {
     return (
       <div className="wt-panel">
-        <PanelHead title={def.label} info={def.info} />
+        <PanelHead title={def.label} info={def.info} clicks={clicksProps} />
         {exerciseName && <p className="wt-panel-sub">{exerciseName}</p>}
 
         {mode === 'interval' && (
@@ -485,7 +639,7 @@ function TimerRunner({ mode, exerciseName, blockMode, setsBefore = 0, onClose, o
   // ── Running screen ──
   return (
     <div className="wt-panel">
-      <PanelHead title={def.label} info={def.info} />
+      <PanelHead title={def.label} info={def.info} clicks={clicksProps} />
       {mode === 'amrap' && cfg.movement && <p className="wt-panel-sub">{cfg.movement}</p>}
 
       <div className={`wt-clock ${current?.kind === 'rest' ? 'rest' : 'work'} ${timer.finished ? 'done' : ''}`}>
@@ -568,13 +722,13 @@ function TimerRunner({ mode, exerciseName, blockMode, setsBefore = 0, onClose, o
         <div className="wt-panel-actions">
           {!timer.finished && (
             timer.running
-              ? <button className="wt-btn" onClick={timer.pause}>Pause</button>
-              : <button className="wt-btn wt-btn-primary" onClick={hasStarted ? () => { primeAudio(); timer.start(); } : startTimer}>
+              ? <button className="wt-btn" onClick={pauseTimer}>Pause</button>
+              : <button className="wt-btn wt-btn-primary" onClick={hasStarted ? resumeTimer : startTimer}>
                   {hasStarted ? 'Resume' : 'Start'}
                 </button>
           )}
           {!timer.finished && (mode === 'amrap' || blockMode) && (
-            <button className="wt-btn" onClick={timer.finishNow} title="Stop now and record what you've done">
+            <button className="wt-btn" onClick={finishTimer} title="Stop now and record what you've done">
               Finish
             </button>
           )}
