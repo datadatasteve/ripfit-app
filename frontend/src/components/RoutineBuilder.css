@@ -821,3 +821,81 @@
 .rb-circuit-add-move {
   margin-top: 8px;
 }
+
+/* Full-catalog movement picker (Phase chat-29): searchable combo replacing
+   the routine-limited <select>. Dropdown floats over the rows below. */
+.rb-move-picker {
+  position: relative;
+  flex: 1;
+  min-width: 180px;
+}
+
+.rb-move-picker > input[type="text"] {
+  width: 100%;
+  padding: 8px 30px 8px 10px;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 6px;
+  font-size: 0.9em;
+  background: var(--input-bg, #fff);
+  color: inherit;
+}
+
+.rb-move-picker-clear {
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  border: none;
+  background: none;
+  color: var(--text-muted, #888);
+  cursor: pointer;
+  font-size: 0.9em;
+  padding: 2px 4px;
+}
+
+.rb-move-picker-results {
+  position: absolute;
+  z-index: 30;
+  left: 0;
+  right: 0;
+  top: calc(100% + 4px);
+  max-height: 240px;
+  overflow-y: auto;
+  background: var(--card-bg, #fff);
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 6px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.rb-move-picker-option {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+
+.rb-move-picker-option:hover {
+  background: var(--hover-bg, rgba(0, 0, 0, 0.06));
+}
+
+.rb-move-picker-option.is-selected {
+  font-weight: 600;
+}
+
+.rb-move-picker-meta {
+  color: var(--text-muted, #888);
+  white-space: nowrap;
+}
+
+.rb-move-picker-free {
+  border-top: 1px solid var(--border-color, #ccc);
+  color: var(--text-muted, #888);
+}
+
+.rb-move-picker-empty {
+  padding: 8px 10px;
+  color: var(--text-muted, #888);
+  font-size: 0.9em;
+}

@@ -47,6 +47,90 @@ const wholeOrBlank = raw => {
 };
 
 /**
+ * Full-catalog exercise picker for a circuit movement (Steve 12/31/26:
+ * "anything could be a circuit" — the picker searches the whole exercise
+ * catalog, not just the exercises already on the routine). Type to search,
+ * pick a result to link the exercise, or leave blank for a free-text
+ * movement. `onSelect` receives { exercise_id, exercise_name } or null when
+ * cleared.
+ */
+function MovementPicker({ exerciseId, exerciseName, ariaLabel, onSelect }) {
+  const token = localStorage.getItem('ripfit_token');
+  const [query, setQuery] = useState('');
+  const [results, setResults] = useState([]);
+  const [open, setOpen] = useState(false);
+  const boxRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const t = setTimeout(() => {
+      fetch(
+        query.trim()
+          ? `${API_BASE}/workouts/exercises/search?q=${encodeURIComponent(query.trim())}&limit=20`
+          : `${API_BASE}/workouts/exercises/browse?limit=20`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      )
+        .then(r => (r.ok ? r.json() : null))
+        .then(d => setResults(d?.exercises || []))
+        .catch(() => setResults([]));
+    }, 150);
+    return () => clearTimeout(t);
+  }, [query, open, token]);
+
+  // Click outside closes the dropdown.
+  useEffect(() => {
+    if (!open) return undefined;
+    const away = e => { if (boxRef.current && !boxRef.current.contains(e.target)) setOpen(false); };
+    document.addEventListener('mousedown', away);
+    return () => document.removeEventListener('mousedown', away);
+  }, [open]);
+
+  const pick = ex => {
+    onSelect(ex ? { exercise_id: String(ex.id), exercise_name: ex.name } : null);
+    setQuery('');
+    setOpen(false);
+  };
+
+  return (
+    <div className="rb-move-picker" ref={boxRef}>
+      <input
+        type="text"
+        role="combobox"
+        aria-label={ariaLabel}
+        aria-expanded={open}
+        placeholder={exerciseId ? (exerciseName || 'Linked exercise') : 'Search catalog… (blank = free-text)'}
+        value={open ? query : (exerciseId ? (exerciseName || '') : '')}
+        onFocus={() => setOpen(true)}
+        onChange={e => { setQuery(e.target.value); setOpen(true); }}
+        onKeyDown={e => e.key === 'Escape' && setOpen(false)}
+      />
+      {exerciseId && !open && (
+        <button type="button" className="rb-move-picker-clear" aria-label={`${ariaLabel} clear`}
+          onClick={() => onSelect(null)}>✕</button>
+      )}
+      {open && (
+        <div className="rb-move-picker-results" role="listbox">
+          {results.length === 0 && <div className="rb-move-picker-empty">No matches</div>}
+          {results.map(ex => (
+            <div key={ex.id} role="option" aria-selected={String(ex.id) === String(exerciseId)}
+              className={`rb-move-picker-option ${String(ex.id) === String(exerciseId) ? 'is-selected' : ''}`}
+              onClick={() => pick(ex)}>
+              <span>{ex.name}</span>
+              <span className="rb-move-picker-meta">{ex.category}</span>
+            </div>
+          ))}
+          <div role="option" aria-selected={!exerciseId}
+            className={`rb-move-picker-option rb-move-picker-free ${!exerciseId ? 'is-selected' : ''}`}
+            onClick={() => pick(null)}>
+            (free-text movement)
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+/**
  * Full-page routine builder, used for both create and edit (Patch 001).
  * Rendered in place of the hub; `layer` wraps it in a full-screen layer for
  * callers that must stay mounted underneath (Exercise Browser).
@@ -89,6 +173,9 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
   // after the routine itself saves.
   const [circuits, setCircuits] = useState([]);
   const circuitIdsAtLoad = useRef(null);
+  // Id of a routine created by this builder session, so a failed circuit sync
+  // can be retried with a PUT instead of duplicating the routine.
+  const createdRoutineId = useRef(null);
 
   const token = localStorage.getItem('ripfit_token');
 
@@ -106,6 +193,7 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
           rounds: c.rounds ?? '',
           movements: (c.movements || []).map(m => ({
             _key: newRowKey(), id: m.id, exercise_id: m.exercise_id ?? '',
+            exercise_name: m.exercise_name || '',
             name: m.name || '', target_reps: m.target_reps ?? '',
           })),
         })));
@@ -120,7 +208,7 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
   const updateCircuit = (idx, patch) => setCircuits(prev => prev.map((c, i) => (i === idx ? { ...c, ...patch } : c)));
   const removeCircuit = (idx) => setCircuits(prev => prev.filter((_, i) => i !== idx));
   const addMovement = (idx) => setCircuits(prev => prev.map((c, i) => (
-    i === idx ? { ...c, movements: [...c.movements, { _key: newRowKey(), id: null, exercise_id: '', name: '', target_reps: '' }] } : c
+    i === idx ? { ...c, movements: [...c.movements, { _key: newRowKey(), id: null, exercise_id: '', exercise_name: '', name: '', target_reps: '' }] } : c
   )));
   const updateMovement = (cIdx, mIdx, patch) => setCircuits(prev => prev.map((c, i) => (
     i === cIdx ? { ...c, movements: c.movements.map((m, j) => (j === mIdx ? { ...m, ...patch } : m)) } : c
@@ -129,7 +217,10 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
     i === cIdx ? { ...c, movements: c.movements.filter((_, j) => j !== mIdx) } : c
   )));
 
-  /** Persists the circuit editor after the routine itself saved. */
+  /** Persists the circuit editor after the routine itself saved.
+   *  Steve 1/1/27: circuits must not fail silently. Returns how many circuits
+   *  failed; newly created circuits get their server ids written back into
+   *  state so pressing Save again updates them instead of duplicating. */
   const syncCircuits = async (routineId) => {
     const jsonHeaders = { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` };
     // Removals: circuits that existed at load but are gone from the editor.
@@ -139,6 +230,8 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
         await fetch(`${API_BASE}/circuits/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }).catch(() => {});
       }
     }
+    let failed = 0;
+    const newIds = new Map(); // _key -> created circuit id
     for (const c of circuits) {
       const body = {
         name: c.name.trim(),
@@ -152,13 +245,25 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
           target_reps: String(m.target_reps ?? '').trim() !== '' ? parseInt(m.target_reps, 10) : null,
         })),
       };
-      if (c.id) {
-        await fetch(`${API_BASE}/circuits/${c.id}`, { method: 'PUT', headers: jsonHeaders, body: JSON.stringify(body) });
-      } else {
-        await fetch(`${API_BASE}/circuits`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ routine_id: routineId, ...body }) });
+      try {
+        if (c.id) {
+          const r = await fetch(`${API_BASE}/circuits/${c.id}`, { method: 'PUT', headers: jsonHeaders, body: JSON.stringify(body) });
+          if (!r.ok) failed++;
+        } else {
+          const r = await fetch(`${API_BASE}/circuits`, { method: 'POST', headers: jsonHeaders, body: JSON.stringify({ routine_id: routineId, ...body }) });
+          if (!r.ok) { failed++; continue; }
+          const d = await r.json();
+          if (d?.circuit?.id) newIds.set(c._key, d.circuit.id);
+        }
+      } catch (_) {
+        failed++;
       }
     }
+    if (newIds.size > 0) {
+      setCircuits(prev => prev.map(c => (newIds.has(c._key) ? { ...c, id: newIds.get(c._key) } : c)));
+    }
     circuitIdsAtLoad.current = null;
+    return failed;
   };
 
   const RESULTS_LIMIT = 100;
@@ -436,8 +541,12 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
     setSaving(true);
 
     try {
-      const url = isEditing ? `${API_BASE}/routines/${existingRoutine.id}` : `${API_BASE}/routines`;
-      const method = isEditing ? 'PUT' : 'POST';
+      // Retry-safe (Steve 1/1/27): if a circuit sync failed, the builder stays
+      // open but the routine itself already saved — remember the created id so
+      // a retry updates it instead of creating a second routine.
+      const routineId = isEditing ? existingRoutine.id : createdRoutineId.current;
+      const url = routineId ? `${API_BASE}/routines/${routineId}` : `${API_BASE}/routines`;
+      const method = routineId ? 'PUT' : 'POST';
 
       const res = await fetch(url, {
         method,
@@ -480,9 +589,21 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
 
       if (!res.ok) throw new Error('Save failed');
       const data = await res.json();
+      // POST returns { routine }; PUT returns the routine itself.
+      const savedRoutine = data.routine || data;
+      if (!routineId && savedRoutine.id) createdRoutineId.current = savedRoutine.id;
       // Circuits ride behind the routine save (separate endpoints).
-      await syncCircuits(isEditing ? existingRoutine.id : data.routine.id);
-      onSaved?.(isEditing ? data : data.routine);
+      const circuitFailures = await syncCircuits(savedRoutine.id);
+      if (circuitFailures > 0) {
+        // Routine itself saved; warn instead of closing so the user can retry.
+        setSaving(false);
+        setError(
+          `Routine saved, but ${circuitFailures} circuit${circuitFailures > 1 ? 's' : ''} failed to save. `
+          + 'Fix or retry — press Save again (anything that did save will be updated, not duplicated).'
+        );
+        return;
+      }
+      onSaved?.(isEditing ? data : savedRoutine);
     } catch (err) {
       console.error('Failed to save routine:', err);
       setError('Failed to save routine. Try again.');
@@ -842,18 +963,15 @@ export default function RoutineBuilder({ initialExercises, existingRoutine, onCl
             </div>
             {c.movements.map((m, mi) => (
               <div key={m._key} className="rb-circuit-move">
-                <select
-                  aria-label={`Circuit ${ci + 1} movement ${mi + 1} exercise`}
-                  value={m.exercise_id}
-                  onChange={e => updateMovement(ci, mi, { exercise_id: e.target.value })}
-                >
-                  <option value="">(free-text movement)</option>
-                  {[...new Map(
-                    exercises.filter(ex => ex.exercise_id).map(ex => [ex.exercise_id, ex])
-                  ).values()].map(ex => (
-                    <option key={ex.exercise_id} value={ex.exercise_id}>{ex.name}</option>
-                  ))}
-                </select>
+                <MovementPicker
+                  exerciseId={m.exercise_id}
+                  exerciseName={m.exercise_name}
+                  ariaLabel={`Circuit ${ci + 1} movement ${mi + 1} exercise`}
+                  onSelect={sel => updateMovement(ci, mi, {
+                    exercise_id: sel?.exercise_id ?? '',
+                    exercise_name: sel?.exercise_name ?? '',
+                  })}
+                />
                 <input
                   type="text"
                   placeholder="or name (e.g. Burpees)"

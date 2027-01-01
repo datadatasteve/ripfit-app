@@ -28,6 +28,14 @@ async function routineWithCircuit(request, token, bench, overhead, suffix) {
   return { routineId: created.routine.id, routineName: name, circuitId: circuit.circuit.id };
 }
 
+/** Picks a movement exercise through the full-catalog combo picker. */
+async function pickMovement(card, n, exerciseName) {
+  const box = card.getByLabel(`Circuit 1 movement ${n} exercise`);
+  await box.click();
+  await box.fill(exerciseName);
+  await card.getByRole('option').filter({ hasText: exerciseName }).first().click();
+}
+
 test.describe('circuits in the workout', () => {
   let token, bench, overhead;
   test.beforeEach(async ({ request }) => {
@@ -150,9 +158,11 @@ test.describe('circuits in the workout', () => {
 
     await card.getByRole('button', { name: '+ Add Movement' }).click();
     await card.getByRole('button', { name: '+ Add Movement' }).click();
-    await card.getByLabel('Circuit 1 movement 1 exercise').selectOption({ label: 'Bench Press' });
+    // Full-catalog picker (Steve 12/31/26: "anything could be a circuit"):
+    // Jump Rope is NOT on the routine — it comes from the exercise catalog.
+    await pickMovement(card, 1, 'Bench Press');
     await card.getByLabel('Circuit 1 movement 1 target reps').fill('10');
-    await card.getByLabel('Circuit 1 movement 2 exercise').selectOption({ label: 'Overhead Press' });
+    await pickMovement(card, 2, 'Jump Rope');
 
     await card.getByLabel('Circuit 1 name').blur();
     await page.getByRole('button', { name: 'Save Routine' }).click();
@@ -170,7 +180,52 @@ test.describe('circuits in the workout', () => {
     expect(detail.circuits[0].name).toBe('Builder Metcon');
     expect(detail.circuits[0].rounds).toBe(3);
     expect(detail.circuits[0].logging_mode).toBe('completion');
-    expect(detail.circuits[0].movements.map(m => m.exercise_name)).toEqual(['Bench Press', 'Overhead Press']);
+    expect(detail.circuits[0].movements.map(m => m.exercise_name)).toEqual(['Bench Press', 'Jump Rope']);
     expect(detail.circuits[0].movements[0].target_reps).toBe(10);
+  });
+
+  test('UI: a circuit that fails to save warns instead of closing the builder', async ({ page, request }) => {
+    await preparePage(page, token);
+    await openApp(page);
+    await goTo(page, 'Exercises');
+
+    await page.getByPlaceholder('Search exercises...').fill('Bench Press');
+    await page.locator('.browser-exercise-row').filter({ hasText: 'Bench Press' }).first().click();
+    await page.getByRole('button', { name: '+ Add to New Routine' }).click();
+
+    const name = `E2E Circuit Warn ${Date.now()}`;
+    await page.getByPlaceholder(/Routine name/).fill(name);
+
+    const section = page.getByTestId('rb-circuits-section');
+    await section.getByRole('button', { name: '+ Add Circuit' }).click();
+    const card = page.getByTestId('rb-circuit-0');
+    await card.getByLabel('Circuit 1 name').fill('Warn Metcon');
+    await card.getByRole('button', { name: '+ Add Movement' }).click();
+    await card.getByLabel('Circuit 1 movement 1 name').fill('Burpees');
+
+    // Make the circuits POST fail once; the routine save itself succeeds.
+    await page.route('**/api/v1/circuits', route =>
+      route.request().method() === 'POST'
+        ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"boom"}' })
+        : route.continue()
+    );
+
+    await page.getByRole('button', { name: 'Save Routine' }).click();
+    // Builder stays open with a warning naming the failure.
+    await expect(page.locator('.routine-builder-error')).toContainText('failed to save', { timeout: 20000 });
+    await expect(page.getByRole('heading', { name: 'Create New Routine' })).toBeVisible();
+
+    // Second save goes through; the circuit lands exactly once (no duplicate).
+    await page.unroute('**/api/v1/circuits');
+    await page.getByRole('button', { name: 'Save Routine' }).click();
+    await expect(page.getByRole('heading', { name: 'Create New Routine' })).toBeHidden({ timeout: 20000 });
+
+    const list = await api(request, token, 'GET', '/routines');
+    const routines = list.routines || list;
+    const saved = (Array.isArray(routines) ? routines : []).filter(r => r.name === name);
+    expect(saved).toHaveLength(1);
+    const detail = await api(request, token, 'GET', `/routines/${saved[0].id}`);
+    expect(detail.circuits).toHaveLength(1);
+    expect(detail.circuits[0].movements.map(m => m.name)).toEqual(['Burpees']);
   });
 });
