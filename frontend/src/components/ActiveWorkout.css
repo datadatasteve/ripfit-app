@@ -492,7 +492,24 @@
   background: var(--bg-secondary);
   border: 1px solid var(--border-color);
   border-radius: 4px;
+  cursor: pointer;
 }
+
+/* Phase 3-3: drag reorder (All Exercises modal) */
+.aw-row-dragging {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+  cursor: grabbing;
+}
+
+.aw-drag-handle {
+  background: transparent !important;
+  color: var(--text-secondary) !important;
+  font-size: 1.1em;
+  cursor: grab;
+  touch-action: none;
+}
+
+.aw-drag-handle:active { cursor: grabbing; }
  
 .exercise-list-item.active {
   background: hsla(199, 89%, 48%, 0.16);

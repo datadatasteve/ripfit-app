@@ -96,6 +96,15 @@ test.describe('open day', () => {
     test.skip(testInfo.project.name === 'phone', 'mouse drag is not representative on the phone project');
     const name = `E2E Open Builder ${Date.now()}`;
 
+    // The palette lists every routine, and the suite leaks a few per run; at
+    // 500+ chips the page outgrows any sane viewport and the Open Day chip
+    // falls off-screen. Clear old E2E routines first — every test makes its
+    // own, and the suite runs in order (one shared user).
+    const { routines } = await api(request, token, 'GET', '/routines');
+    for (const r of routines) {
+      if (r.name.startsWith('E2E')) await api(request, token, 'DELETE', `/routines/${r.id}`);
+    }
+
     await preparePage(page, token);
     await openApp(page);
     await goTo(page, 'Workouts');

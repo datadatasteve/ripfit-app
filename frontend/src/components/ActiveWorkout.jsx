@@ -1,4 +1,12 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
+import {
+  DndContext, MouseSensor, TouchSensor, useSensor, useSensors,
+  closestCenter,
+} from '@dnd-kit/core';
+import {
+  SortableContext, verticalListSortingStrategy, useSortable,
+} from '@dnd-kit/sortable';
+import { CSS } from '@dnd-kit/utilities';
 import RoutineBuilder from './RoutineBuilder';
 import RoutineDetail from './RoutineDetail';
 import MuscleDiagram from './MuscleDiagram';
@@ -16,6 +24,49 @@ import './ActiveWorkout.css';
 import { TIME_INPUT_PROPS, formatTimeTyping } from '../utils/timeTyping';
 
 const API_BASE = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
+
+// ── Exercise reorder (Phase 3-3) ──────────────────────────────────────────
+// One sortable implementation for both inputs, following the ProgramBuilder
+// convention: MouseSensor activates after 5px of movement, TouchSensor after a
+// 300ms press-and-hold (a quick tap still opens the exercise). Rows carry the
+// persisted workout_exercises id; unsaved rows fall back to a temp key and are
+// skipped by the order save (same rule as saveExerciseOrder).
+
+function SortableExerciseRow({ ex, index, isActive, onSelect, onMove, isLast, isFirst, dragEnabled, children }) {
+  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
+    id: ex.id ?? `tmp-${index}`,
+    disabled: !dragEnabled,
+  });
+  const style = {
+    transform: CSS.Translate.toString(transform),
+    transition,
+    opacity: isDragging ? 0.6 : undefined,
+  };
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`exercise-list-item ${isActive ? 'active' : ''} ${isDragging ? 'aw-row-dragging' : ''}`}
+      onClick={onSelect}
+    >
+      {children}
+      <div className="exercise-controls" onClick={(e) => e.stopPropagation()}>
+        {dragEnabled && (
+          <button
+            className="aw-drag-handle"
+            aria-label={`Reorder ${ex.exercise_name || 'exercise'}`}
+            data-tooltip="Drag to reorder"
+            {...attributes}
+            {...listeners}
+          >⠿</button>
+        )}
+        <button aria-label="Move up" data-tooltip="Move up" onClick={() => onMove(index, index - 1)} disabled={isFirst}>↑</button>
+        <button aria-label="Move down" data-tooltip="Move down" onClick={() => onMove(index, index + 1)} disabled={isLast}>↓</button>
+        <button onClick={onSelect}>Go</button>
+      </div>
+    </div>
+  );
+}
 
 // ── Autosave (Phase 0A-2) ─────────────────────────────────────────────────
 // Notes and exercise order are written about a second after the last change,
@@ -2126,7 +2177,7 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
 
   const moveExercise = (fromIdx, toIdx) => {
     if (toIdx < 0 || toIdx >= exercises.length) return;
-    
+
     const spliced = [...exercises];
     const [moved] = spliced.splice(fromIdx, 1);
     spliced.splice(toIdx, 0, moved);
@@ -2135,7 +2186,7 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
 
     setActiveWorkout({ ...workout, exercises: reordered });
     saveExerciseOrder(reordered);
-    
+
     // Update current index if needed
     if (currentExerciseIdx === fromIdx) {
       setCurrentExerciseIdx(toIdx);
@@ -2145,6 +2196,13 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
       setCurrentExerciseIdx(currentExerciseIdx + 1);
     }
   };
+
+  // Phase 3-3: drag sensors, same convention as ProgramBuilder — mouse drags
+  // activate after 5px, touch after a 300ms hold (a quick tap still selects).
+  const reorderSensors = useSensors(
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 300, tolerance: 8 } }),
+  );
   const loggedSets = currentExercise.logged_sets || [];
   // Phase 3-1: previous-session sets as ghost placeholders on the Log Set
   // card — the set at this session's index, falling back to the last one.
@@ -4157,32 +4215,45 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
         <div className="modal-overlay" onClick={() => setShowAllExercises(false)}>
           <div className="modal-content" onClick={(e) => e.stopPropagation()}>
             <h3>All Exercises</h3>
-            <div className="exercises-list">
-              {exercises.map((ex, idx) => (
-                <div 
-                  key={ex.id} 
-                  className={`exercise-list-item ${idx === currentExerciseIdx ? 'active' : ''}`}
-                  onClick={() => { setCurrentExerciseIdx(idx); setShowAllExercises(false); }}
-                  style={{ cursor: 'pointer' }}
-                >
-                  <div className="exercise-info">
-                    <strong>
-                      {ex.template?.superset_group != null && <span className="ss-badge">{supersetLabel(ex.template.superset_group)}</span>}
-                      {ex.role === 'warmup' && <span className="role-badge role-warmup">Warm-up</span>}
-                      {ex.role === 'cooldown' && <span className="role-badge role-cooldown">Cool-down</span>}
-                      {ex.exercise_name}
-                      {ex.exercise_notes && <span className="notes-indicator" title="Has notes">📝</span>}
-                    </strong>
-                    <span>{ex.logged_sets?.length || 0} / {ex.template?.target_sets || '?'} sets</span>
-                  </div>
-                  <div className="exercise-controls" onClick={(e) => e.stopPropagation()}>
-                    <button aria-label="Move up" data-tooltip="Move up" onClick={() => moveExercise(idx, idx - 1)} disabled={idx === 0}>↑</button>
-                    <button aria-label="Move down" data-tooltip="Move down" onClick={() => moveExercise(idx, idx + 1)} disabled={idx === exercises.length - 1}>↓</button>
-                    <button onClick={() => { setCurrentExerciseIdx(idx); setShowAllExercises(false); }}>Go</button>
-                  </div>
+            <DndContext
+              sensors={reorderSensors}
+              collisionDetection={closestCenter}
+              onDragEnd={({ active, over }) => {
+                if (!over || active.id === over.id) return;
+                const from = exercises.findIndex(e => (e.id ?? `tmp-${exercises.indexOf(e)}`) === active.id);
+                const to = exercises.findIndex(e => (e.id ?? `tmp-${exercises.indexOf(e)}`) === over.id);
+                if (from >= 0 && to >= 0) moveExercise(from, to);
+              }}
+            >
+              <SortableContext items={exercises.map((e, i) => e.id ?? `tmp-${i}`)} strategy={verticalListSortingStrategy}>
+                <div className="exercises-list">
+                  {exercises.map((ex, idx) => (
+                    <SortableExerciseRow
+                      key={ex.id ?? `tmp-${idx}`}
+                      ex={ex}
+                      index={idx}
+                      isActive={idx === currentExerciseIdx}
+                      onSelect={() => { setCurrentExerciseIdx(idx); setShowAllExercises(false); }}
+                      onMove={moveExercise}
+                      isFirst={idx === 0}
+                      isLast={idx === exercises.length - 1}
+                      dragEnabled={prefs.reorder_mode === 'drag' && exercises.length > 1}
+                    >
+                      <div className="exercise-info">
+                        <strong>
+                          {ex.template?.superset_group != null && <span className="ss-badge">{supersetLabel(ex.template.superset_group)}</span>}
+                          {ex.role === 'warmup' && <span className="role-badge role-warmup">Warm-up</span>}
+                          {ex.role === 'cooldown' && <span className="role-badge role-cooldown">Cool-down</span>}
+                          {ex.exercise_name}
+                          {ex.exercise_notes && <span className="notes-indicator" title="Has notes">📝</span>}
+                        </strong>
+                        <span>{ex.logged_sets?.length || 0} / {ex.template?.target_sets || '?'} sets</span>
+                      </div>
+                    </SortableExerciseRow>
+                  ))}
                 </div>
-              ))}
-            </div>
+              </SortableContext>
+            </DndContext>
             <button onClick={() => setShowAllExercises(false)} className="close-btn">Close</button>
           </div>
         </div>
