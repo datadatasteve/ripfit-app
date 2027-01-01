@@ -120,6 +120,35 @@
   color: var(--text-primary);
   border: 1px solid var(--border-color);
 }
+
+/* Mid-workout RPE target editor (free-standing workouts only). */
+.aw-target-edit {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: -8px 0 15px 0;
+}
+
+.aw-target-edit-label {
+  font-size: 0.9em;
+  color: var(--text-secondary);
+}
+
+.aw-target-edit input {
+  width: 64px;
+  padding: 6px 8px;
+  border: 1px solid var(--border-color, #ccc);
+  border-radius: 6px;
+  font-size: 0.95em;
+  background: var(--input-bg, #fff);
+  color: inherit;
+  text-align: center;
+}
+
+.aw-target-edit-hint {
+  font-size: 0.75em;
+  color: var(--text-muted, #888);
+}
  
 .last-performance {
   background: hsla(38, 92%, 50%, 0.20);

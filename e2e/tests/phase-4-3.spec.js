@@ -77,4 +77,41 @@ test.describe('RPE target', () => {
     const detail = await api(request, token, 'GET', `/routines/${saved.id}`);
     expect(detail.exercises[0].target_rpe).toBe(8);
   });
+
+  test('UI: mid-workout RPE target editing on a free-standing workout', async ({ page, request }) => {
+    // Steve 12/31/26: mid-workout target editing for free-standing workouts
+    // only. A routine-started workout has no program, so it gets the editor.
+    const name = `E2E RPE Edit ${Date.now()}`;
+    const created = await api(request, token, 'POST', '/routines', {
+      name, exercises: [{
+        exercise_id: bench, order_index: 1, target_sets: 3,
+        target_reps_min: 8, target_reps_max: 10, target_rpe: 8,
+      }],
+    });
+    await api(request, token, 'POST', `/routines/${created.routine.id}/start-workout`, { workout_date: today() });
+
+    await preparePage(page, token);
+    await openApp(page, { resume: true });
+
+    const input = page.getByLabel('RPE target', { exact: true });
+    await expect(input).toBeVisible();
+    await expect(input).toHaveValue('8');
+
+    // Raise the target to 10; the session row on the server follows.
+    await input.fill('10');
+    await input.press('Enter');
+    await expect(input).toBeEnabled();                       // save finished
+    let active = await api(request, token, 'GET', '/workouts/active');
+    expect(active.exercises.find(e => e.exercise_name === 'Bench Press').template.target_rpe).toBe(10);
+
+    // Blank reverts to the routine's target (the session template falls back
+    // to the routine row when the workout row holds no override).
+    await input.fill('');
+    await input.press('Enter');
+    await expect(input).toBeEnabled();
+    active = await api(request, token, 'GET', '/workouts/active');
+    expect(active.exercises.find(e => e.exercise_name === 'Bench Press').template.target_rpe).toBe(8);
+
+    await cancelActive(request, token);
+  });
 });

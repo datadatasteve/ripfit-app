@@ -3017,6 +3017,55 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
     }
   };
 
+  // Mid-workout RPE target editing (Steve 12/31/26): free-standing workouts
+  // only — program days keep their targets fixed. PUT targets endpoint already
+  // existed; this is the UI for it. Blank clears the target; 1–11 otherwise.
+  const [rpeTargetDraft, setRpeTargetDraft] = useState('');
+  const [rpeTargetSaving, setRpeTargetSaving] = useState(false);
+  useEffect(() => {
+    setRpeTargetDraft(currentExercise?.template?.target_rpe != null ? String(currentExercise.template.target_rpe) : '');
+  }, [currentExercise?.id, currentExercise?.template?.target_rpe]);
+
+  const saveRpeTarget = async () => {
+    const raw = String(rpeTargetDraft).trim();
+    const current = currentExercise?.template?.target_rpe ?? null;
+    const revert = () => setRpeTargetDraft(current != null ? String(current) : '');
+    if (raw === '') {
+      if (current == null) return;               // nothing to clear
+    } else {
+      const n = parseInt(raw, 10);
+      if (!Number.isInteger(n) || n < 1 || n > 11 || String(n) !== raw) { revert(); return; }
+      if (n === current) return;                 // unchanged
+    }
+    const value = raw === '' ? null : parseInt(raw, 10);
+    // What the session template showed before this edit. Clearing the row's
+    // override makes the server fall back to the routine's target, so the
+    // local state reverts to that instead of showing a blank that lies.
+    const prevShown = currentExercise.template?.target_rpe ?? null;
+    const exId = currentExercise.id;
+    setRpeTargetSaving(true);
+    try {
+      const res = await fetch(`${API_BASE}/workouts/${workout.workout.id}/exercises/${exId}/targets`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${localStorage.getItem('ripfit_token')}` },
+        body: JSON.stringify({ target_rpe: value }),
+      });
+      if (!res.ok) throw new Error(`target update failed (${res.status})`);
+      const shown = value ?? prevShown;
+      setActiveWorkout(prev => (prev ? {
+        ...prev,
+        exercises: prev.exercises.map(ex => (ex.id === exId
+          ? { ...ex, template: { ...ex.template, target_rpe: shown } }
+          : ex)),
+      } : prev));
+    } catch (err) {
+      console.error('Failed to update RPE target:', err);
+      revert();
+    } finally {
+      setRpeTargetSaving(false);
+    }
+  };
+
   // Free Lift (or any workout) started with no exercises yet — render a
   // safe empty state instead of crashing on currentExercise.logged_sets.
   if (exercises.length === 0) {
@@ -3314,10 +3363,33 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
             <div className="template-info">
               <strong>Target:</strong> {currentExercise.template.target_sets} sets × {repRangeOf(currentExercise.template)} reps
               {currentExercise.template.target_weight != null && ` @ ${currentExercise.template.target_weight} lbs`}
-              {/* RPE target (migration 035): shown with the other targets. */}
-              {currentExercise.template.target_rpe != null && ` @ RPE ${currentExercise.template.target_rpe}`}
+              {/* RPE target (migration 035): shown with the other targets. In
+                  free-standing workouts the inline editor below replaces this
+                  static text (Steve 12/31/26: mid-workout target editing,
+                  non-program only). */}
+              {currentExercise.template.target_rpe != null && workout.workout.program_id != null && ` @ RPE ${currentExercise.template.target_rpe}`}
             </div>
           )
+        )}
+
+        {/* Mid-workout RPE target editor — free-standing (non-program)
+            workouts only; program days keep fixed targets. */}
+        {currentExercise.category !== 'Cardio' && workout.workout.program_id == null && (
+          <div className="aw-target-edit">
+            <label className="aw-target-edit-label" htmlFor="aw-rpe-target-input">RPE target</label>
+            <input
+              id="aw-rpe-target-input"
+              type="number" min="1" max="11" inputMode="numeric"
+              aria-label="RPE target"
+              value={rpeTargetDraft}
+              disabled={rpeTargetSaving}
+              placeholder="—"
+              onChange={e => setRpeTargetDraft(e.target.value)}
+              onBlur={saveRpeTarget}
+              onKeyDown={e => { if (e.key === 'Enter') e.currentTarget.blur(); }}
+            />
+            <span className="aw-target-edit-hint">1–11 · blank reverts to routine</span>
+          </div>
         )}
 
         {currentExercise.last_performance && (
