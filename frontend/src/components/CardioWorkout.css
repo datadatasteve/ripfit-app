@@ -28,6 +28,12 @@
   justify-content: space-between;
 }
 
+.cardio-suggestion-hint {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
 .cardio-header h2 {
   margin: 0;
   font-size: 1.2rem;

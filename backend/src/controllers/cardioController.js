@@ -138,5 +138,58 @@ const getSessionById = async (req, res) => {
   }
 };
 
-module.exports = { getCardioTypes, startSession, updateNotes, finishSession, cancelSession, getHistory, getSessionById };
+// GET /api/v1/cardio/suggested-target?cardio_type=Treadmill
+// Phase 4-4: cardio target auto-calc. Averages the user's last five completed
+// Quick Cardio sessions of that type (workouts with workout_type 'cardio',
+// their segments summed per session). Returns null when there is no history.
+const getSuggestedTarget = async (req, res) => {
+  const user_id = req.user.userId;
+  const cardioType = req.query.cardio_type;
+  if (!cardioType) return res.status(400).json({ error: 'cardio_type is required' });
+  try {
+    const { rows } = await pool.query(
+      `SELECT s.duration_seconds, s.distance, s.distance_unit
+         FROM (
+           SELECT w.id AS workout_id,
+                  COALESCE(SUM(wcs.duration_seconds), 0) AS duration_seconds,
+                  SUM(wcs.distance) FILTER (WHERE wcs.distance IS NOT NULL) AS distance,
+                  (ARRAY_AGG(wcs.distance_unit) FILTER (WHERE wcs.distance IS NOT NULL AND wcs.distance_unit IS NOT NULL))[1] AS distance_unit
+             FROM workouts w
+             JOIN workout_exercises we ON we.workout_id = w.id
+             JOIN exercises e ON e.id = we.exercise_id AND e.name = $2
+             JOIN workout_cardio_segments wcs ON wcs.workout_exercise_id = we.id AND wcs.deleted_at IS NULL
+            WHERE w.user_id = $1 AND w.workout_type = 'cardio' AND w.status = 'completed' AND w.deleted_at IS NULL
+            GROUP BY w.id
+            ORDER BY MAX(w.workout_date) DESC, w.id DESC
+            LIMIT 5
+         ) s`,
+      [user_id, cardioType]
+    );
+    if (rows.length === 0) return res.json({ suggestion: null });
+
+    const sessions = rows.length;
+    const totalDuration = rows.reduce((a, r) => a + Number(r.duration_seconds || 0), 0);
+    const durationMinutes = totalDuration > 0 ? Math.round(totalDuration / sessions / 60) : null;
+
+    const withDist = rows.filter(r => r.distance != null && Number(r.distance) > 0);
+    let distance = null; let distanceUnit = null; let paceSeconds = null;
+    if (withDist.length > 0) {
+      const totalDist = withDist.reduce((a, r) => a + Number(r.distance), 0);
+      distance = Math.round((totalDist / withDist.length) * 100) / 100;
+      distanceUnit = withDist[0].distance_unit || 'mi';
+      const distDuration = withDist.reduce((a, r) => a + Number(r.duration_seconds || 0), 0);
+      if (distDuration > 0) paceSeconds = Math.round(distDuration / totalDist);
+    }
+    const pace = paceSeconds != null
+      ? `${Math.floor(paceSeconds / 60)}:${String(paceSeconds % 60).padStart(2, '0')}`
+      : null;
+
+    res.json({ suggestion: { sessions, duration_minutes: durationMinutes, distance, distance_unit: distanceUnit, pace_seconds: paceSeconds, pace } });
+  } catch (err) {
+    console.error('Suggested cardio target error:', err);
+    res.status(500).json({ error: 'Failed to fetch suggested cardio target' });
+  }
+};
+
+module.exports = { getCardioTypes, startSession, updateNotes, finishSession, cancelSession, getHistory, getSessionById, getSuggestedTarget };
 

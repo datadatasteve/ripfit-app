@@ -39,8 +39,10 @@ test.describe('number keypads', () => {
     await page.getByRole('button', { name: 'Next', exact: true }).click();
     const goals = checkKeypads(await inputsIn(page, 'body'));
     expect(goals.map(g => g.placeholder)).toEqual(expect.arrayContaining(['e.g. 45', 'e.g. 5', 'e.g. 8:30']));
-    await page.getByPlaceholder('e.g. 8:30').pressSequentially('830');
-    await expect(page.getByPlaceholder('e.g. 8:30')).toHaveValue('8:30');
+    const pace = page.getByPlaceholder('e.g. 8:30');
+    await pace.fill('');   // target auto-calc may have pre-filled this from history
+    await pace.pressSequentially('830');
+    await expect(pace).toHaveValue('8:30');
 
     const starts = page.getByRole('button', { name: 'Start Workout', exact: true });
     await starts.last().click();

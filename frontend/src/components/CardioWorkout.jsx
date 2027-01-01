@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import './CardioWorkout.css';
 import { TIME_INPUT_PROPS, formatTimeTyping } from '../utils/timeTyping';
+
+const API = import.meta.env.VITE_API_URL || 'http://localhost:3000/api/v1';
 
 // Cardio type definitions with subcategory and field config
 export const CARDIO_TYPES = [
@@ -41,6 +43,42 @@ export default function CardioWorkout({ onStart, onClose }) {
     onStart(selected, goals);
   };
 
+  // Phase 4-4: cardio target auto-calc. When the goals phase opens, suggest
+  // targets from the user's last five sessions of this type and pre-fill any
+  // empty field. Everything stays editable; existing values are never touched.
+  const [suggestion, setSuggestion] = useState(null);
+  const [prefilled, setPrefilled] = useState(false);
+  useEffect(() => {
+    if (phase !== 'goals' || !selected) { setSuggestion(null); setPrefilled(false); return; }
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch(
+          `${API}/cardio/suggested-target?cardio_type=${encodeURIComponent(selected.name)}`,
+          { headers: { Authorization: `Bearer ${localStorage.getItem('ripfit_token')}` } }
+        );
+        const data = await res.json();
+        if (cancelled) return;
+        const s = data.suggestion || null;
+        setSuggestion(s);
+        if (!s) return;
+        const fields = selected.fields || [];
+        // Compute from the goals captured when the phase opened: only empty
+        // fields get a value, anything the user typed stays untouched.
+        const next = { ...goals };
+        let filled = false;
+        if (next.duration === '' && fields.includes('duration') && s.duration_minutes != null) { next.duration = String(s.duration_minutes); filled = true; }
+        if (next.distance === '' && fields.includes('distance') && s.distance != null) { next.distance = String(s.distance); next.distance_unit = s.distance_unit || next.distance_unit; filled = true; }
+        if (next.pace === '' && fields.includes('pace') && s.pace) { next.pace = s.pace; filled = true; }
+        setGoals(next);
+        setPrefilled(filled);
+      } catch {
+        if (!cancelled) { setSuggestion(null); setPrefilled(false); }
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [phase, selected]);
+
   if (phase === 'select') return (
     <div className="cardio-overlay">
       <div className="cardio-card">
@@ -77,6 +115,11 @@ export default function CardioWorkout({ onStart, onClose }) {
           <button aria-label="Close" data-tooltip="Close" className="cardio-close" onClick={onClose}>✕</button>
         </div>
         <p className="cardio-subtitle">Set goals — all optional</p>
+        {prefilled && suggestion && (
+          <p className="cardio-suggestion-hint">
+            Pre-filled from your last {suggestion.sessions} {selected.name} session{suggestion.sessions === 1 ? '' : 's'} — change anything.
+          </p>
+        )}
         <div className="cardio-form">
 
           {hasField('duration') && (
