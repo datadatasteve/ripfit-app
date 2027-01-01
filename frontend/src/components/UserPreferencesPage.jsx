@@ -557,7 +557,7 @@ export default function UserPreferencesPage({ onBack }) {
                   <option value="previous">Previous session</option>
                   <option value="off">Off — don't compare</option>
                 </select>
-                <p className="prefs-hint">What your logged sets are compared against after a workout: the target saved on the routine/exercise, the numbers from your last session of that exercise, or no comparison. Warm-up and cool-down exercises are never compared, and sets you've tagged yourself (warm-up, drop, failure) keep your tag.</p>
+                <p className="prefs-hint">What your logged sets are compared against after a workout: the target saved on the routine/exercise, the numbers from your last session of that exercise, or no comparison. Warm-up and cool-down exercises are never compared, and sets you've tagged yourself (warm-up, drop) keep your tag.</p>
               </div>
 
               {/* Phase 3-1 fix: drop-set quick-add defaults and templates

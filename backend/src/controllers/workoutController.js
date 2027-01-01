@@ -664,8 +664,9 @@ const getWorkouts = async (req, res) => {
 
 // Add before module.exports
 // Timer modes tag their sets (migration 028); anything else is a normal set.
-// Phase 3-1: 'failure' joins the loggable types (set-type chips on the Log Set card).
-const LOGGABLE_SET_TYPES = new Set(['normal', 'warmup', 'drop', 'superset', 'emom', 'tabata', 'amrap', 'interval', 'failure']);
+// Steve 12/31/26: 'failure' is NOT loggable — it is a reference tag on old
+// data only, never an option when logging a set.
+const LOGGABLE_SET_TYPES = new Set(['normal', 'warmup', 'drop', 'superset', 'emom', 'tabata', 'amrap', 'interval']);
 
 // Sets and cardio segments only go into a workout that is still running
 // (a cancelled or finished one, e.g. closed on another device, refuses them).

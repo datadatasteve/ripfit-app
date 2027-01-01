@@ -1883,8 +1883,8 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
   const { workoutClosedElsewhere } = useActiveWorkoutControls();
   const [currentExerciseIdx, setCurrentExerciseIdx] = useState(0);
   const [setForm, setSetForm] = useState({ reps: '', weight: '', rpe: '' });
-  // Phase 3-1: set-type chips on the Log Set card (normal / warmup / drop /
-  // failure) and the drop-set quick-add's in-flight flag.
+  // Phase 3-1: set-type chips on the Log Set card (normal / warmup / drop)
+  // and the drop-set quick-add's in-flight flag.
   const [setType, setSetType] = useState('normal');
   const [dropSaving, setDropSaving] = useState(false);
   // Phase 3-1 fix: drop-set config. `dropOverride` holds mid-workout tweaks
@@ -3399,7 +3399,7 @@ function WorkoutInProgress({ workout, setActiveWorkout, onLogSet, onFinish, onCa
             {/* Phase 3-1: set-type chips. The selected type is sent with the
                 logged set and resets to Normal after logging. */}
             <div className="set-type-chips" role="group" aria-label="Set type">
-              {[['normal', 'Normal'], ['warmup', 'Warm-up'], ['drop', 'Drop'], ['failure', 'Failure']].map(([v, label]) => (
+              {[['normal', 'Normal'], ['warmup', 'Warm-up'], ['drop', 'Drop']].map(([v, label]) => (
                 <button key={v} type="button" data-testid={`set-chip-${v}`}
                   className={`set-type-chip ${setType === v ? 'active' : ''}`}
                   aria-pressed={setType === v}

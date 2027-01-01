@@ -715,10 +715,10 @@ async function getExerciseStats(req, res) {
 
     // Steve 12/31/26 ("trends need tied into stats center"): the post-finish
     // target comparison (migration 045) now feeds the stats center too.
-    // Same rules as the workout target-analysis: verdicts only for 'normal'
-    // sets (a user-classified set keeps its own type), warm-up / cool-down
-    // rows excluded, words are hit / missed / exceeded. Stored targets only —
-    // the per-session target range comes off the session's own row.
+    // Per-session verdicts. Item 4 rules: only 'normal' sets (a user-classified
+    // set keeps its own type), warm-up / cool-down rows excluded, words are
+    // hit / missed / exceeded. Stored targets only — the per-session target
+    // range comes off the session's own row.
     const judgeTarget = (reps, min, max) => {
       const lo = min ?? max;
       const hi = max ?? lo;
@@ -727,57 +727,19 @@ async function getExerciseStats(req, res) {
       if (reps > hi) return 'exceeded';
       return 'hit';
     };
-    // Phase 4-3: degrees-of-failure refinement. Alongside the binary
-    // verdicts, compute how FAR each judged set landed from target: the gap
-    // is reps-short-of-target when missed, 0 for hit/exceeded (capped — no
-    // credit for exceeding). Same rules as above: only 'normal' sets, no
-    // warm-up/cool-down rows. Aggregates: mean gap per session and mean gap
-    // per calendar month (trend material for the Stats Center).
     const sessionVerdicts = new Map();
-    const sessionGap = new Map();   // workout_id -> { sum, count }
-    const monthGap = new Map();     // 'YYYY-MM' -> { sum, count, short, judged }
-    const targetSummary = { hit: 0, missed: 0, exceeded: 0, judged: 0, gap_sum: 0 };
+    const targetSummary = { hit: 0, missed: 0, exceeded: 0, judged: 0 };
     for (const s of allSets.rows) {
       if (s.exercise_role === 'warmup' || s.exercise_role === 'cooldown') continue;
       if (s.set_type !== 'normal') continue;
       const verdict = judgeTarget(s.reps_completed, s.target_reps_min, s.target_reps_max);
       if (!verdict) continue;
-      const lo = s.target_reps_min ?? s.target_reps_max;
-      const gap = verdict === 'missed' ? lo - s.reps_completed : 0;
       targetSummary[verdict] += 1;
       targetSummary.judged += 1;
-      targetSummary.gap_sum += gap;
       const agg = sessionVerdicts.get(s.workout_id) || { hit: 0, missed: 0, exceeded: 0 };
       agg[verdict] += 1;
       sessionVerdicts.set(s.workout_id, agg);
-      const sg = sessionGap.get(s.workout_id) || { sum: 0, count: 0 };
-      sg.sum += gap; sg.count += 1;
-      sessionGap.set(s.workout_id, sg);
-      // month key from the session's own date. pg returns DATE columns as
-      // JS Dates (local midnight), so format from components, not a slice.
-      const d = s.workout_date;
-      const month = d instanceof Date
-        ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`
-        : String(d).slice(0, 7);
-      const mg = monthGap.get(month) || { sum: 0, count: 0, short: 0, judged: 0 };
-      mg.sum += gap; mg.count += 1; mg.judged += 1;
-      if (gap > 0) mg.short += 1;
-      monthGap.set(month, mg);
     }
-    delete targetSummary.gap_sum;
-    let totalGap = 0;
-    for (const g of sessionGap.values()) totalGap += g.sum;
-    targetSummary.avg_gap = targetSummary.judged
-      ? Math.round(totalGap / targetSummary.judged * 10) / 10
-      : null;
-    const gapTrend = [...monthGap.entries()]
-      .sort(([a], [b]) => a.localeCompare(b))
-      .map(([month, m]) => ({
-        month,
-        avg_gap: Math.round(m.sum / m.count * 10) / 10,
-        short_sets: m.short,
-        judged_sets: m.judged,
-      }));
 
     // Per-session aggregates
     const perSession = await pool.query(`
@@ -822,12 +784,9 @@ async function getExerciseStats(req, res) {
     `, [userId, id]);
 
     // Attach the per-session target verdicts (computed above) to the
-    // per-session aggregates, keyed by workout id. Phase 4-3 adds the mean
-    // reps-short-of-target (avg_gap) per session; null when nothing judged.
+    // per-session aggregates, keyed by workout id.
     for (const row of perSession.rows) {
       row.verdicts = sessionVerdicts.get(row.workout_id) || null;
-      const sg = sessionGap.get(row.workout_id);
-      row.avg_gap = sg ? Math.round(sg.sum / sg.count * 10) / 10 : null;
     }
 
     res.json({
@@ -836,7 +795,6 @@ async function getExerciseStats(req, res) {
       per_session: perSession.rows,
       all_sets: allSets.rows,
       target_summary: targetSummary,
-      gap_trend: gapTrend,
     });
   } catch (err) {
     console.error('getExerciseStats error:', err);

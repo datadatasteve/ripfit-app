@@ -29,7 +29,7 @@ test.describe('workout core (3-1)', () => {
     expect((await q('biceps')).map(e => e.name)).toContain('Incline Dumbbell Bicep Curl');
   });
 
-  test('set-type chips: log a failure set, chips reset to Normal', async ({ page, request }) => {
+  test('set-type chips: log a drop set, chips reset to Normal', async ({ page, request }) => {
     const bench = await exerciseId(request, 'Bench Press');
     const name = `E2E Chips ${Date.now()}`;
     await api(request, token, 'POST', '/routines', {
@@ -42,19 +42,19 @@ test.describe('workout core (3-1)', () => {
     const card = page.locator('div').filter({ hasText: name }).filter({ has: page.getByRole('button', { name: 'Start Workout' }) }).last();
     await card.getByRole('button', { name: 'Start Workout' }).click();
 
-    await page.getByTestId('set-chip-failure').click();
-    await expect(page.getByTestId('set-chip-failure')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByTestId('set-chip-drop').click();
+    await expect(page.getByTestId('set-chip-drop')).toHaveAttribute('aria-pressed', 'true');
     await page.getByPlaceholder(/^Reps/).fill('8');
     await page.getByPlaceholder(/^Weight/).fill('135');
     await page.getByRole('button', { name: 'Complete Set' }).click();
-    await expect(page.getByText('(failure)')).toBeVisible();
+    await expect(page.getByText('(drop)')).toBeVisible();
     // The chip selection resets to Normal after the set is logged.
     await expect(page.getByTestId('set-chip-normal')).toHaveAttribute('aria-pressed', 'true');
 
     // The server kept the type.
     const active = await api(request, token, 'GET', '/workouts/active');
     const set = active.exercises[0].logged_sets[0];
-    expect(set.set_type).toBe('failure');
+    expect(set.set_type).toBe('drop');
 
     await cancelActive(request, token);
   });
