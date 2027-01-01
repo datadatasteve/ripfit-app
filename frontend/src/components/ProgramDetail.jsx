@@ -113,6 +113,23 @@ export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkou
     fetchAll();
   };
 
+  // Phase 4-4: skip a scheduled workout day. The day stays on the schedule;
+  // it is never counted as completed and stops being "next up". Reversible.
+  const skipDay = async (day) => {
+    if (!window.confirm(`Skip this workout? It stays on the schedule.`)) return;
+    await fetch(`${API}/programs/${programId}/days/${day.id}/skip`, {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify({}),
+    });
+    fetchAll();
+  };
+
+  const unskipDay = async (day) => {
+    await fetch(`${API}/programs/${programId}/days/${day.id}/skip`, {
+      method: 'DELETE', headers: authHeaders(),
+    });
+    fetchAll();
+  };
+
   if (loading) return (
     <div className="pd-container">
       <button className="pd-back" onClick={onBack}>← Programs</button>
@@ -177,7 +194,10 @@ export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkou
       {/* Progress bar + quick stats — always visible */}
       <div className="pd-progress-section">
         <div className="pd-progress-labels">
-          <span>{progress?.completed_workouts || 0} of {progress?.total_workout_days || 0} workouts done</span>
+          <span>
+            {progress?.completed_workouts || 0} of {progress?.total_workout_days || 0} workouts done
+            {progress?.skipped_days > 0 && ` · ${progress.skipped_days} skipped`}
+          </span>
           <span>{pct}%</span>
         </div>
         <ProgressBar pct={pct} height={10} />
@@ -213,7 +233,9 @@ export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkou
 
           {/* Next up */}
           {data.status === 'active' && (() => {
-            const nextDay = workoutDays.find(d => !d.completed_date);
+            // A skipped day is not pending — it never becomes "next up"
+            // (same rule the backend's next_day query uses).
+            const nextDay = workoutDays.find(d => !d.completed_date && !d.skip);
             if (!nextDay) return <p className="pd-all-done">All workouts complete ✓</p>;
             // Training-day number within the week ("Day 3"): day_slot when the
             // builder set one, else this day's position among the week's
@@ -284,17 +306,19 @@ export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkou
                 {[0,1,2,3,4,5,6].map(dow => {
                   const slot = byWeek[week]?.[dow];
                   const done = slot?.completed_date;
+                  const skipped = !done && slot?.skip;
                   return (
                     <div
                       key={dow}
-                      className={`pd-cal-cell ${slot ? (slot.is_rest_day ? 'pd-cal-rest' : done ? 'pd-cal-done' : 'pd-cal-workout') : 'pd-cal-empty'}`}
-                      onClick={() => slot && !slot.is_rest_day && onStartWorkout && onStartWorkout(programId, slot)}
+                      className={`pd-cal-cell ${slot ? (slot.is_rest_day ? 'pd-cal-rest' : done ? 'pd-cal-done' : skipped ? 'pd-cal-skipped' : 'pd-cal-workout') : 'pd-cal-empty'}`}
+                      onClick={() => slot && !slot.is_rest_day && !done && !skipped && onStartWorkout && onStartWorkout(programId, slot)}
                       title={slot?.routine_name || (slot?.is_rest_day ? 'Rest' : '')}
                     >
                       {slot && !slot.is_rest_day && (
                         <>
                           <span className="pd-cal-name">{slot.routine_name || 'Workout'}</span>
                           {done && <span className="pd-cal-check">✓</span>}
+                          {skipped && <span className="pd-cal-skipped-label">Skipped</span>}
                         </>
                       )}
                       {slot?.is_rest_day && <span className="pd-cal-rest-label">Rest</span>}
@@ -307,24 +331,35 @@ export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkou
 
           {/* Full day list */}
           <div className="pd-day-list">
-            {workoutDays.map((day, i) => (
-              <div key={i} className={`pd-day-row ${day.completed_date ? 'pd-day-done' : ''}`}>
-                <div className="pd-day-info">
-                  <span className="pd-day-label">Week {day.week_number} · {DAY_NAMES[day.day_of_week] || `Day ${day.order_index}`}</span>
-                  <span className="pd-day-name">{day.routine_name || 'Unnamed workout'}</span>
-                  {day.exercise_count > 0 && <span className="pd-day-meta">{day.exercise_count} exercises</span>}
+            {workoutDays.map((day, i) => {
+              const skipped = !day.completed_date && day.skip;
+              return (
+                <div key={i} className={`pd-day-row ${day.completed_date ? 'pd-day-done' : skipped ? 'pd-day-skipped' : ''}`}>
+                  <div className="pd-day-info">
+                    <span className="pd-day-label">Week {day.week_number} · {DAY_NAMES[day.day_of_week] || `Day ${day.order_index}`}</span>
+                    <span className="pd-day-name">{day.routine_name || 'Unnamed workout'}</span>
+                    {day.exercise_count > 0 && <span className="pd-day-meta">{day.exercise_count} exercises</span>}
+                  </div>
+                  <div className="pd-day-actions">
+                    {day.completed_date ? (
+                      <span className="pd-day-completed">✓ Completed</span>
+                    ) : skipped ? (
+                      <div className="pd-day-skip-actions">
+                        <span className="pd-day-skipped-label">Skipped</span>
+                        <button className="pd-undo-skip-btn" onClick={() => unskipDay(day)}>Undo</button>
+                      </div>
+                    ) : (
+                      <div className="pd-day-skip-actions">
+                        {data.status === 'active' && onStartWorkout && (
+                          <button className="pd-start-day-btn" onClick={() => onStartWorkout(programId, day)}>Start</button>
+                        )}
+                        <button className="pd-skip-day-btn" onClick={() => skipDay(day)}>Skip</button>
+                      </div>
+                    )}
+                  </div>
                 </div>
-                <div className="pd-day-actions">
-                  {day.completed_date ? (
-                    <span className="pd-day-completed">✓ Completed</span>
-                  ) : (
-                    data.status === 'active' && onStartWorkout && (
-                      <button className="pd-start-day-btn" onClick={() => onStartWorkout(programId, day)}>Start</button>
-                    )
-                  )}
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}

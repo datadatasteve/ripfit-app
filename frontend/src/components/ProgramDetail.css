@@ -256,10 +256,12 @@
 .pd-cal-workout:hover { border-color: var(--color-primary); }
 .pd-cal-done     { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.4); }
 .pd-cal-rest     { background: var(--bg-secondary); }
+.pd-cal-skipped  { background: var(--bg-secondary); border-color: var(--border-color); opacity: 0.75; }
 
 .pd-cal-name    { font-weight: 500; overflow: hidden; text-overflow: ellipsis; width: 100%; line-height: 1.3; }
 .pd-cal-check   { color: #22c55e; font-size: 0.8rem; }
 .pd-cal-rest-label { color: var(--text-secondary); font-size: 0.65rem; font-style: italic; }
+.pd-cal-skipped-label { color: var(--text-secondary); font-size: 0.62rem; font-style: italic; }
 
 /* Day list */
 .pd-day-list { display: flex; flex-direction: column; gap: 6px; }
@@ -282,6 +284,31 @@
 
 .pd-day-actions  { flex-shrink: 0; }
 .pd-day-completed { color: #22c55e; font-size: 0.82rem; font-weight: 600; }
+
+/* Skip controls (Phase 4-4) */
+.pd-day-skipped { opacity: 0.75; }
+.pd-day-skip-actions { display: flex; align-items: center; gap: 8px; }
+.pd-day-skipped-label { color: var(--text-secondary); font-size: 0.82rem; font-style: italic; }
+.pd-skip-day-btn {
+  background: none;
+  border: 1px solid var(--border-color);
+  color: var(--text-secondary);
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.pd-skip-day-btn:hover { border-color: var(--text-secondary); color: var(--text-primary); }
+.pd-undo-skip-btn {
+  background: none;
+  border: 1px solid var(--color-primary);
+  color: var(--color-primary);
+  border-radius: 6px;
+  padding: 7px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+}
+.pd-undo-skip-btn:hover { opacity: 0.88; }
 
 /* Journal tab */
 .pd-journal-compose { margin-bottom: 16px; }
