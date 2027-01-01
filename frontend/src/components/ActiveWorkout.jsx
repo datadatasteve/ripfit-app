@@ -1277,6 +1277,13 @@ export default function ActiveWorkout({ activeWorkout, setActiveWorkout, workout
             setSelectedProgramId(null);
             startProgramWorkout(programId, day);
           }}
+          // Open day (chat-29): the free-start flow, titled by startWorkout
+          // as "Open Session — <date>" with workout_type 'open'.
+          onStartOpenSession={() => {
+            setHubView('home');
+            setSelectedProgramId(null);
+            startWorkout(null);
+          }}
           onViewProgramStats={onViewProgramStats}
           onViewWorkout={onViewWorkout}
           onProgramOpened={setSelectedProgramId}

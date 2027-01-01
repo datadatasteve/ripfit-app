@@ -28,6 +28,7 @@ function slotsFromDays(days, weekCount) {
         routine_id: d.routine_id || null,
         routine_name: d.routine_name || null,
         is_rest_day: d.is_rest_day || false,
+        is_open_day: d.day_type === 'open_day',
       };
     }
   });
@@ -45,6 +46,9 @@ function daysFromSlots(weeks) {
         order_index: wi * 7 + dow + 1,
         routine_id: slot.routine_id || null,
         is_rest_day: slot.is_rest_day || false,
+        // Sent explicitly for every slot so converting a day (e.g. open →
+        // routine) actually clears the old day_type instead of merging it back.
+        day_type: slot.is_open_day ? 'open_day' : (slot.is_rest_day ? 'rest_day' : 'workout'),
         notes: null,
       });
     });
@@ -58,12 +62,12 @@ function daysFromSlots(weeks) {
 
 /** Routine / Rest Day chip in the palette. Draggable in both reorder modes —
  *  assigning a routine to a day is not reordering. */
-function PaletteChip({ id, label, payload, rest }) {
+function PaletteChip({ id, label, payload, rest, openDay }) {
   const { setNodeRef, listeners, attributes, isDragging } = useDraggable({ id, data: { kind: 'palette', ...payload } });
   return (
     <div
       ref={setNodeRef}
-      className={`pb-routine-chip ${rest ? 'pb-rest-chip' : ''} ${isDragging ? 'pb-dragging-source' : ''}`}
+      className={`pb-routine-chip ${rest ? 'pb-rest-chip' : ''} ${openDay ? 'pb-open-chip' : ''} ${isDragging ? 'pb-dragging-source' : ''}`}
       {...listeners}
       {...attributes}
     >
@@ -78,7 +82,7 @@ function CalendarCell({ wi, dow, slot, children, onContextMenu }) {
   return (
     <div
       ref={setNodeRef}
-      className={`pb-cal-cell ${slot ? (slot.is_rest_day ? 'pb-slot-rest' : 'pb-slot-filled') : 'pb-slot-empty'} ${isOver ? 'pb-drop-target' : ''}`}
+      className={`pb-cal-cell ${slot ? (slot.is_open_day ? 'pb-slot-open' : slot.is_rest_day ? 'pb-slot-rest' : 'pb-slot-filled') : 'pb-slot-empty'} ${isOver ? 'pb-drop-target' : ''}`}
       onContextMenu={onContextMenu}
     >
       {children}
@@ -93,8 +97,8 @@ function SlotHandle({ wi, dow, slot }) {
     data: { kind: 'slot', from: [wi, dow], ...slot },
   });
   return (
-    <button data-tooltip={`Move ${slot.is_rest_day ? 'rest day' : slot.routine_name}`} ref={setNodeRef} type="button" className="pb-slot-handle"
-      aria-label={`Move ${slot.is_rest_day ? 'rest day' : slot.routine_name}`} {...listeners} {...attributes}>
+    <button data-tooltip={`Move ${slot.is_open_day ? 'open day' : slot.is_rest_day ? 'rest day' : slot.routine_name}`} ref={setNodeRef} type="button" className="pb-slot-handle"
+      aria-label={`Move ${slot.is_open_day ? 'open day' : slot.is_rest_day ? 'rest day' : slot.routine_name}`} {...listeners} {...attributes}>
       ⠿
     </button>
   );
@@ -165,8 +169,10 @@ export default function ProgramBuilder({ existingProgram, onSaved, onClose, onDe
   };
 
   const slotFrom = (d) => (d.is_rest_day
-    ? { routine_id: null, routine_name: null, is_rest_day: true }
-    : { routine_id: d.routine_id, routine_name: d.routine_name, is_rest_day: false });
+    ? { routine_id: null, routine_name: null, is_rest_day: true, is_open_day: false }
+    : d.is_open_day
+      ? { routine_id: null, routine_name: null, is_rest_day: false, is_open_day: true }
+      : { routine_id: d.routine_id, routine_name: d.routine_name, is_rest_day: false, is_open_day: false });
 
   // Palette → day assigns (overwriting). Day → day moves, swapping with the
   // target if it's already filled so nothing is silently lost.
@@ -408,6 +414,8 @@ export default function ProgramBuilder({ existingProgram, onSaved, onClose, onDe
             ))}
             <PaletteChip id="palette:rest" label="Rest Day" rest
               payload={{ routine_id: null, routine_name: null, is_rest_day: true }} />
+            <PaletteChip id="palette:open" label="Open Day" openDay
+              payload={{ routine_id: null, routine_name: null, is_rest_day: false, is_open_day: true }} />
           </div>
 
           {/* Calendar grid */}
@@ -432,11 +440,13 @@ export default function ProgramBuilder({ existingProgram, onSaved, onClose, onDe
                       onContextMenu={e => { e.preventDefault(); slot ? clearSlot(wi, dow) : setRestDay(wi, dow); }}
                     >
                       {slot && (
-                        <div className={`pb-slot-content ${slot.is_rest_day ? 'pb-slot-rest-content' : ''}`}>
+                        <div className={`pb-slot-content ${slot.is_open_day ? 'pb-slot-open-content' : slot.is_rest_day ? 'pb-slot-rest-content' : ''}`}>
                           {reorderMode === 'drag' && <SlotHandle wi={wi} dow={dow} slot={slot} />}
-                          {slot.is_rest_day
-                            ? <span className="pb-rest-label">Rest</span>
-                            : <span className="pb-slot-name">{slot.routine_name}</span>}
+                          {slot.is_open_day
+                            ? <span className="pb-open-label">Open</span>
+                            : slot.is_rest_day
+                              ? <span className="pb-rest-label">Rest</span>
+                              : <span className="pb-slot-name">{slot.routine_name}</span>}
                           {reorderMode === 'arrows' && (
                             <span className="pb-slot-arrows">
                               <button data-tooltip="Move to previous day" type="button" onClick={() => moveSlot(wi, dow, -1)} disabled={flat === 0}
@@ -467,8 +477,8 @@ export default function ProgramBuilder({ existingProgram, onSaved, onClose, onDe
 
         <DragOverlay dropAnimation={null}>
           {activeDrag ? (
-            <div className={`pb-routine-chip pb-drag-overlay ${activeDrag.is_rest_day ? 'pb-rest-chip' : ''}`}>
-              {activeDrag.is_rest_day ? 'Rest Day' : activeDrag.routine_name}
+            <div className={`pb-routine-chip pb-drag-overlay ${activeDrag.is_open_day ? 'pb-open-chip' : activeDrag.is_rest_day ? 'pb-rest-chip' : ''}`}>
+              {activeDrag.is_open_day ? 'Open Day' : activeDrag.is_rest_day ? 'Rest Day' : activeDrag.routine_name}
             </div>
           ) : null}
         </DragOverlay>

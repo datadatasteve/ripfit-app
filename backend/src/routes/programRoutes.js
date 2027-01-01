@@ -24,6 +24,9 @@ router.post('/:programId/days/:programRoutineId/complete', pc.completeProgramWor
 router.get('/:id/progress', pc.getProgramProgress);
 router.get('/:id/stats',    pc.getProgramStats);
 
+// Open-day suggestions (chat-29): materials for shaping an open session
+router.get('/:id/open-day-suggestions', pc.getOpenDaySuggestions);
+
 // Journal
 router.post('/:id/journal',          pc.addJournalEntry);
 router.put('/journal/:entryId',      pc.updateJournalEntry);

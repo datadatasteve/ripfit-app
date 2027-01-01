@@ -55,15 +55,28 @@ function JournalEntry({ entry, onEdit, onDelete }) {
   );
 }
 
-export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkout, onViewStats, onViewWorkout }) {
+export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkout, onViewStats, onViewWorkout, onStartOpenSession }) {
   const [data, setData] = useState(null);
   const [progress, setProgress] = useState(null);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = usePersistentState('programDetail:tab', 'Overview', v => typeof v === 'string');
   const [journalText, setJournalText] = useState('');
   const [calView, setCalView] = usePersistentState('programDetail:calView', 'week', v => typeof v === 'string');
+  // Open-day suggestions (chat-29): fetched on demand, kept while shown.
+  const [suggestions, setSuggestions] = useState(null);
 
-  useEffect(() => { fetchAll(); }, [programId]);
+  const toggleSuggestions = async () => {
+    if (suggestions) { setSuggestions(null); return; }
+    try {
+      const res = await fetch(`${API}/programs/${programId}/open-day-suggestions`, { headers: authHeaders() });
+      setSuggestions(res.ok ? await res.json() : {});
+    } catch (err) {
+      console.error('Failed to fetch open-day suggestions:', err);
+      setSuggestions({});
+    }
+  };
+
+  useEffect(() => { setSuggestions(null); fetchAll(); }, [programId]);
 
   const fetchAll = async () => {
     setLoading(true);
@@ -161,8 +174,12 @@ export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkou
   // Normalize completed_date: treat null, undefined, and empty string as incomplete.
   // The DB returns a timestamp string for completed rows and null for incomplete ones;
   // the coercion guards against any edge case where pg serializes null differently.
+  // Open days (chat-29) are days the user shapes themselves — they have no
+  // routine and are not counted as program workouts (same rule as the
+  // backend's WORKOUT_DAY_SQL).
+  const isWorkoutDay = d => !d.is_rest_day && (d.day_type || 'workout') === 'workout';
   const workoutDays = days
-    .filter(d => !d.is_rest_day)
+    .filter(isWorkoutDay)
     .map(d => ({ ...d, completed_date: d.completed_date || null }));
 
   return (
@@ -283,6 +300,87 @@ export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkou
               ))}
             </div>
           )}
+
+          {/* Open day (chat-29): materials for shaping a session the user
+              chooses — goals, program goals, injuries, journal notes and
+              exercises they've used recently that aren't in the program. */}
+          {days.some(d => d.day_type === 'open_day') && (
+            <div className="pd-open-section">
+              <h3>Open Day</h3>
+              <p className="pd-open-blurb">
+                An open day is yours to shape. Pull up what might be worth working on,
+                then start an open session and add what you choose.
+              </p>
+              <div className="pd-open-actions">
+                <button className="pd-open-suggestions-btn" onClick={toggleSuggestions}>
+                  {suggestions ? 'Hide suggestions' : 'What should I work on?'}
+                </button>
+                {onStartOpenSession && (
+                  <button className="pd-open-start-btn" onClick={() => onStartOpenSession(programId)}>
+                    Start Open Session
+                  </button>
+                )}
+              </div>
+              {suggestions && (
+                <div className="pd-open-suggestions">
+                  {suggestions.goals?.length > 0 && (
+                    <div className="pd-sugg-group">
+                      <strong>Your goals</strong>
+                      <ul>{suggestions.goals.map(g => <li key={g.type}>{g.label}</li>)}</ul>
+                    </div>
+                  )}
+                  {suggestions.program_goals?.length > 0 && (
+                    <div className="pd-sugg-group">
+                      <strong>Program goals</strong>
+                      <ul>{suggestions.program_goals.map(g => (
+                        <li key={g.id}>
+                          {g.name}
+                          {g.target_value != null && ` — ${g.target_value}${g.unit ? ` ${g.unit}` : ''}`}
+                        </li>
+                      ))}</ul>
+                    </div>
+                  )}
+                  {suggestions.injuries?.length > 0 && (
+                    <div className="pd-sugg-group">
+                      <strong>Working around</strong>
+                      <ul>{suggestions.injuries.map(i => (
+                        <li key={i.id}>
+                          {i.body_area}{i.side ? ` (${i.side})` : ''} — {i.status}
+                          {i.limit_note && `: ${i.limit_note}`}
+                        </li>
+                      ))}</ul>
+                    </div>
+                  )}
+                  {suggestions.journal?.length > 0 && (
+                    <div className="pd-sugg-group">
+                      <strong>From your journal</strong>
+                      <ul>{suggestions.journal.map(j => (
+                        <li key={j.id}>
+                          <span className="pd-sugg-date">{j.created_at}</span> {j.content}
+                        </li>
+                      ))}</ul>
+                    </div>
+                  )}
+                  {suggestions.exercises?.length > 0 && (
+                    <div className="pd-sugg-group">
+                      <strong>Used recently, not in this program</strong>
+                      <ul>{suggestions.exercises.map(e => (
+                        <li key={e.id}>
+                          {e.name}
+                          {e.last_used && <span className="pd-sugg-date"> · last used {e.last_used}</span>}
+                        </li>
+                      ))}</ul>
+                    </div>
+                  )}
+                  {!suggestions.goals?.length && !suggestions.program_goals?.length &&
+                   !suggestions.injuries?.length && !suggestions.journal?.length &&
+                   !suggestions.exercises?.length && (
+                    <p className="pd-sugg-empty">Nothing to draw on yet — log some workouts or write a journal note.</p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       )}
 
@@ -307,14 +405,15 @@ export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkou
                   const slot = byWeek[week]?.[dow];
                   const done = slot?.completed_date;
                   const skipped = !done && slot?.skip;
+                  const isOpen = slot?.day_type === 'open_day';
                   return (
                     <div
                       key={dow}
-                      className={`pd-cal-cell ${slot ? (slot.is_rest_day ? 'pd-cal-rest' : done ? 'pd-cal-done' : skipped ? 'pd-cal-skipped' : 'pd-cal-workout') : 'pd-cal-empty'}`}
-                      onClick={() => slot && !slot.is_rest_day && !done && !skipped && onStartWorkout && onStartWorkout(programId, slot)}
-                      title={slot?.routine_name || (slot?.is_rest_day ? 'Rest' : '')}
+                      className={`pd-cal-cell ${slot ? (isOpen ? 'pd-cal-open' : slot.is_rest_day ? 'pd-cal-rest' : done ? 'pd-cal-done' : skipped ? 'pd-cal-skipped' : 'pd-cal-workout') : 'pd-cal-empty'}`}
+                      onClick={() => slot && !slot.is_rest_day && !isOpen && !done && !skipped && onStartWorkout && onStartWorkout(programId, slot)}
+                      title={slot?.routine_name || (slot?.is_rest_day ? 'Rest' : isOpen ? 'Open day' : '')}
                     >
-                      {slot && !slot.is_rest_day && (
+                      {slot && !slot.is_rest_day && !isOpen && (
                         <>
                           <span className="pd-cal-name">{slot.routine_name || 'Workout'}</span>
                           {done && <span className="pd-cal-check">✓</span>}
@@ -322,6 +421,7 @@ export default function ProgramDetail({ programId, onBack, onEdit, onStartWorkou
                         </>
                       )}
                       {slot?.is_rest_day && <span className="pd-cal-rest-label">Rest</span>}
+                      {isOpen && <span className="pd-cal-open-label">Open</span>}
                     </div>
                   );
                 })}

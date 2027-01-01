@@ -256,12 +256,39 @@
 .pd-cal-workout:hover { border-color: var(--color-primary); }
 .pd-cal-done     { background: rgba(34,197,94,0.1); border-color: rgba(34,197,94,0.4); }
 .pd-cal-rest     { background: var(--bg-secondary); }
+.pd-cal-open     { background: var(--bg-secondary); border: 1px dotted var(--color-primary, #2a9df4); }
 .pd-cal-skipped  { background: var(--bg-secondary); border-color: var(--border-color); opacity: 0.75; }
 
 .pd-cal-name    { font-weight: 500; overflow: hidden; text-overflow: ellipsis; width: 100%; line-height: 1.3; }
 .pd-cal-check   { color: #22c55e; font-size: 0.8rem; }
 .pd-cal-rest-label { color: var(--text-secondary); font-size: 0.65rem; font-style: italic; }
+.pd-cal-open-label { color: var(--color-primary, #2a9df4); font-size: 0.65rem; font-weight: 500; }
 .pd-cal-skipped-label { color: var(--text-secondary); font-size: 0.62rem; font-style: italic; }
+
+/* Open day section (chat-29) */
+.pd-open-section { margin-bottom: 20px; }
+.pd-open-blurb { color: var(--text-secondary); font-size: 0.9em; margin: 6px 0 10px; }
+.pd-open-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+.pd-open-suggestions-btn,
+.pd-open-start-btn {
+  padding: 8px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  background: var(--bg-secondary);
+  color: inherit;
+  cursor: pointer;
+  font-size: 0.9em;
+}
+.pd-open-start-btn {
+  border-color: var(--color-primary, #2a9df4);
+  background: rgba(224, 92, 42, 0.08);
+}
+.pd-open-suggestions { display: flex; flex-direction: column; gap: 10px; }
+.pd-sugg-group strong { display: block; margin-bottom: 4px; font-size: 0.9em; }
+.pd-sugg-group ul { margin: 0; padding-left: 18px; font-size: 0.9em; }
+.pd-sugg-group li { margin-bottom: 3px; }
+.pd-sugg-date { color: var(--text-secondary); font-size: 0.85em; }
+.pd-sugg-empty { color: var(--text-secondary); font-size: 0.9em; font-style: italic; }
 
 /* Day list */
 .pd-day-list { display: flex; flex-direction: column; gap: 6px; }

@@ -47,7 +47,7 @@ function ProgramCard({ program, onClick }) {
   );
 }
 
-export default function ProgramsHub({ onStartProgramWorkout, onViewProgramStats, onViewWorkout, onProgramOpened, initialProgramId }) {
+export default function ProgramsHub({ onStartProgramWorkout, onStartOpenSession, onViewProgramStats, onViewWorkout, onProgramOpened, initialProgramId }) {
   const [programs, setPrograms] = useState([]);
   const [loading, setLoading] = useState(true);
   const [view, setView] = useState('list'); // list | detail | builder
@@ -119,6 +119,7 @@ export default function ProgramsHub({ onStartProgramWorkout, onViewProgramStats,
         onBack={() => { setView('list'); onProgramOpened?.(null); }}
         onEdit={() => openBuilder(selectedProgram)}
         onStartWorkout={onStartProgramWorkout}
+        onStartOpenSession={onStartOpenSession}
         onViewStats={onViewProgramStats}
         onViewWorkout={onViewWorkout}
       />

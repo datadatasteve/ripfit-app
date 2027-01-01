@@ -727,6 +727,93 @@ const getProgramProgress = async (req, res) => {
 
 // ── Active programs for workout hub ──────────────────────────────────────────
 
+// Open-day suggestions (chat-29, Steve 12/31/26): an open day inside a
+// program is a session the user shapes themselves — it draws on the program's
+// notes and on things they want to work on that aren't in the program. These
+// are the raw materials for that, gathered in one call.
+const GOAL_LABELS = {
+  weight_loss: 'Weight Loss',
+  muscle_gain: 'Muscle Gain / Body Recomp',
+  body_fat: 'Body Fat %',
+  speed: 'Improve Speed',
+  endurance: 'Endurance',
+  rehab: 'Injury Rehab',
+  consistency: 'Consistency',
+  flexibility: 'Flexibility / Mobility',
+};
+
+const getOpenDaySuggestions = async (req, res) => {
+  const uid = userId(req);
+  const { id } = req.params;
+  try {
+    const prog = await pool.query(`SELECT id FROM programs WHERE id = $1 AND user_id = $2`, [id, uid]);
+    if (prog.rows.length === 0) return res.status(404).json({ error: 'Program not found' });
+
+    const [userRes, programGoals, injuries, journal, recent] = await Promise.all([
+      pool.query(`SELECT goals FROM users WHERE id = $1`, [uid]),
+      pool.query(
+        `SELECT id, name, metric, target_value, unit, notes FROM program_goals WHERE program_id = $1 ORDER BY id`,
+        [id]
+      ),
+      pool.query(
+        `SELECT id, body_area, side, status, limit_flag, limit_note,
+                to_char(start_date, 'YYYY-MM-DD') AS start_date
+         FROM injuries WHERE user_id = $1 AND status IN ('active', 'recovering')
+         ORDER BY start_date DESC, id DESC`,
+        [uid]
+      ),
+      pool.query(
+        `SELECT id, content, to_char(created_at, 'YYYY-MM-DD') AS created_at
+         FROM program_journal_entries WHERE program_id = $1
+         ORDER BY created_at DESC, id DESC LIMIT 5`,
+        [id]
+      ),
+      // Exercises the user has actually logged recently that are NOT on any
+      // routine in this program — the "things I like but aren't in the program"
+      // pool. Newest log first.
+      pool.query(
+        `SELECT e.id, e.name, e.category, t.last_used
+         FROM (
+           SELECT DISTINCT ON (we.exercise_id) we.exercise_id, ws.created_at AS last_used
+           FROM workout_sets ws
+           JOIN workout_exercises we ON we.id = ws.workout_exercise_id
+           JOIN workouts w ON w.id = we.workout_id AND w.deleted_at IS NULL AND w.status <> 'cancelled'
+           WHERE w.user_id = $1 AND ws.deleted_at IS NULL
+           ORDER BY we.exercise_id, ws.created_at DESC
+         ) t
+         JOIN exercises e ON e.id = t.exercise_id
+         WHERE t.exercise_id NOT IN (
+           SELECT re.exercise_id FROM routine_exercises re
+           JOIN workout_routines wr ON wr.id = re.routine_id
+           JOIN program_routines pr ON pr.routine_id = wr.id
+           WHERE pr.program_id = $2
+         )
+         ORDER BY t.last_used DESC
+         LIMIT 8`,
+        [uid, id]
+      ),
+    ]);
+
+    const goals = (Array.isArray(userRes.rows[0]?.goals) ? userRes.rows[0].goals : [])
+      .filter(g => g && g.type)
+      .map(g => ({ type: g.type, label: GOAL_LABELS[g.type] || g.type }));
+
+    res.json({
+      goals,
+      program_goals: programGoals.rows,
+      injuries: injuries.rows,
+      journal: journal.rows,
+      exercises: recent.rows.map(r => ({
+        ...r,
+        last_used: r.last_used ? new Date(r.last_used).toISOString().slice(0, 10) : null,
+      })),
+    });
+  } catch (err) {
+    console.error('getOpenDaySuggestions error:', err);
+    res.status(500).json({ error: 'Failed to get suggestions' });
+  }
+};
+
 const getActivePrograms = async (req, res) => {
   const uid = userId(req);
   try {
@@ -1218,6 +1305,7 @@ module.exports = {
   completeProgramWorkout,
   getProgramProgress,
   getActivePrograms,
+  getOpenDaySuggestions,
   addJournalEntry,
   updateJournalEntry,
   deleteJournalEntry,
